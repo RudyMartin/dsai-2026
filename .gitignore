@@ -1,2 +1,41 @@
+# Local caches
 .cache/
 .DS_Store
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ===== CREDENTIALS & SECRETS - NEVER COMMIT =====
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+*credentials*.json
+*_key.json
+secrets.*
+keys/
+secrets/
+certs/
+vault/
+pgpass
+.pgpass
+id_rsa*
+id_ed25519*
+*token*.txt
+
+# ===== SENSITIVE CAMP FOLDERS - instructor only, never in the public repo =====
+# Any folder named sensitive/, anywhere
+sensitive/
+**/sensitive/
+# Day 5 mystery lot: photos, answer key and frozen price book stay private until after camp
+DATA/challenge/
+DATA/mystery_lot/
+*answer_key*
+*price_book*
+# Students' own work and photos (each team keeps its own copy)
+work/
+team_work*.zip
+*.zip
