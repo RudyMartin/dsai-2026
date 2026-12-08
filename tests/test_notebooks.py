@@ -75,3 +75,44 @@ def test_api_lesson_checks_the_status_code(tmp_path):
     bn.main(tmp_path)
     nb = json.loads((tmp_path / "day1_python101_and_api.ipynb").read_text())
     assert any("status_code != 200" in "".join(c["source"]) for c in nb["cells"])
+
+
+def _cell_containing(tmp_path, notebook, needle):
+    bn.main(tmp_path)
+    nb = json.loads((tmp_path / notebook).read_text())
+    for c in nb["cells"]:
+        src = "".join(c["source"])
+        if needle in src:
+            return src
+    raise AssertionError(f"no cell in {notebook} contains {needle!r}")
+
+
+def test_photos_upload_always_returns_to_the_camp_folder(tmp_path):
+    step = _cell_containing(tmp_path, "day1_photos_and_check.ipynb", "files.upload()")
+    assert "try:" in step and "finally:" in step
+    assert step.index("files.upload()") < step.index("finally:")
+    assert "os.chdir('/content/camp')" in step[step.index("finally:"):]
+    assert step.count("os.chdir('/content/camp')") == 1
+    assert "shlex.quote" in step
+
+
+def test_api_lesson_checks_status_before_parsing_json(tmp_path):
+    src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", "status_code != 200")
+    assert 'data = {"results": []}' in src
+    assert src.index('data = {"results": []}') < src.index("status_code != 200")
+    assert src.count("response.json()") == 1
+    assert src.index("status_code != 200") < src.index("response.json()")
+
+
+def test_exercise_cell_tolerates_missing_titles(tmp_path):
+    src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", "matches =")
+    assert '.get("title")' in src
+
+
+def test_try_it_hints_are_comments_and_change_me_is_on_name_line(tmp_path):
+    src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", 'name = "Kuiil"')
+    assert '# ✏️ change me' in [l for l in src.splitlines() if l.startswith('name = ')][0]
+    for _, _, s in _all_cells(tmp_path):
+        for line in s.splitlines():
+            if "👉 try it" in line:
+                assert line.lstrip().startswith("#"), f"hint not a comment: {line!r}"
