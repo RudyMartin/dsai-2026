@@ -63,3 +63,61 @@ def test_problems_are_reported_in_plain_words(tmp_path):
     assert "figure F1 is labelled as more than one class" in problems
     assert "not in figures.csv: photos/humans/stray.jpg" in problems
     assert "helmets has fewer than 2 figures" in problems
+
+
+def row(photo, figure_id="F1", cls="droids"):
+    return {"photo": photo, "figure_id": figure_id, "class": cls, "source": "team"}
+
+
+def test_sideways_photo_is_reported_and_left_out_of_the_split(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    make_image(ws.class_dir("droids") / "sideways.jpg", orientation=6)
+    make_image(ws.class_dir("droids") / "fine.jpg")
+    write_figures(ws.figures_csv, [row("photos/droids/sideways.jpg"),
+                                   row("photos/droids/fine.jpg", "F2")])
+    problems = "\n".join(check(ws).problems)
+    assert "stored sideways" in problems
+    assert "photos/droids/sideways.jpg" in problems
+    with (ws.results_dir / "split.csv").open() as f:
+        photos = [r["photo"] for r in csv.DictReader(f)]
+    assert "photos/droids/sideways.jpg" not in photos
+    assert "photos/droids/fine.jpg" in photos
+
+
+def test_corrupt_photo_is_reported_and_does_not_crash(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    bad = ws.class_dir("droids") / "bad.jpg"
+    bad.parent.mkdir(parents=True, exist_ok=True)
+    bad.write_bytes(b"\xff\xd8\xff\xe0 not really a jpeg")
+    write_figures(ws.figures_csv, [row("photos/droids/bad.jpg")])
+    problems = "\n".join(check(ws).problems)
+    assert "cannot be opened" in problems
+
+
+def test_hidden_files_are_not_reported_as_strays(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    make_image(ws.class_dir("droids") / "a.jpg")
+    (ws.class_dir("droids") / ".DS_Store").write_bytes(b"x")
+    (ws.class_dir("droids") / "Thumbs.db").write_bytes(b"x")
+    write_figures(ws.figures_csv, [row("photos/droids/a.jpg")])
+    problems = "\n".join(check(ws).problems)
+    assert ".DS_Store" not in problems
+    assert "Thumbs.db" not in problems
+
+
+def test_empty_figure_id_and_repeated_photo_are_reported(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    make_image(ws.class_dir("droids") / "a.jpg")
+    write_figures(ws.figures_csv, [row("photos/droids/a.jpg", ""),
+                                   row("photos/droids/a.jpg", "F1"),
+                                   row("photos/droids/a.jpg", "F1")])
+    problems = "\n".join(check(ws).problems)
+    assert "figure_id is empty" in problems
+    assert "photo listed twice" in problems
+
+
+def test_split_has_pinned_size_and_ignores_input_order():
+    figs = [f"F{i}" for i in range(20)]
+    split = assign_split({"droids": figs})
+    assert list(split.values()).count("test") == 4
+    assert assign_split({"droids": list(reversed(figs))}) == split
