@@ -64,9 +64,15 @@ def check(ws: Workspace) -> CheckReport:
             continue
         try:
             with Image.open(path) as img:
+                orientation = img.getexif().get(0x0112)   # read before verify(), which ends the image
                 img.verify()
-        except (UnidentifiedImageError, OSError):
+        except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
             report.problems.append(f"{where}: photo cannot be opened: {r['photo']}")
+            continue
+        if orientation not in (None, 1):
+            report.problems.append(
+                f"{where}: photo is stored sideways (rotation tag {orientation}): {r['photo']}"
+                " — add it again with camp add-photos")
             continue
         good.append(r)
 
@@ -76,7 +82,9 @@ def check(ws: Workspace) -> CheckReport:
                 f"figure {fid} is labelled as more than one class ({', '.join(sorted(classes))})")
 
     on_disk = {p.relative_to(ws.root).as_posix()
-               for p in ws.photos_dir.rglob("*") if p.is_file()} if ws.photos_dir.exists() else set()
+               for p in ws.photos_dir.rglob("*")
+               if p.is_file() and not p.name.startswith(".") and p.name != "Thumbs.db"
+               } if ws.photos_dir.exists() else set()
     for stray in sorted(on_disk - seen):
         report.problems.append(f"not in figures.csv: {stray}")
 
