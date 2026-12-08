@@ -65,7 +65,7 @@ PY101_AND_API = [
     ("markdown", "# Day 1 — Python 101 and your first API\n"
                  "Run each cell, read what it prints, then do the 👉 try it."),
     ("markdown", "## 1–2. print, variables and types"),
-    ("code", "name = \"Kuiil\"     # str  ✏️ change me\ncount = 12          # int\nprice = 4.50        # float\n"
+    ("code", "name = \"Kuiil\"     # str  # ✏️ change me\ncount = 12          # int\nprice = 4.50        # float\n"
              "is_droid = False    # bool\nprint(name, count, price, is_droid)\n"
              "# 👉 try it: set name to your favourite figure and run again\n"),
     ("markdown", "## 3. Lists"),
