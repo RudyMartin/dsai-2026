@@ -31,14 +31,16 @@ def test_split_is_stable():
 
 
 def test_clean_team_passes_and_writes_split_csv(tmp_path):
-    ws = team_with(tmp_path, {"droids": {"F1": 2, "F2": 2}, "aliens": {"A1": 1, "A2": 1}})
+    ws = team_with(tmp_path, {"droids": {"F1": 2, "F2": 2}, "helmets": {"H1": 1, "H2": 1},
+                              "jedi_sith": {"J1": 1, "J2": 1}, "aliens": {"A1": 1, "A2": 1},
+                              "humans": {"U1": 1, "U2": 1}})
     report = check(ws)
     assert report.ok, report.problems
     assert report.photos_per_class["droids"] == 4
     assert report.figures_per_class["aliens"] == 2
     with (ws.results_dir / "split.csv").open() as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 6
+    assert len(rows) == 12
     by_fig = {}
     for r in rows:
         by_fig.setdefault(r["figure_id"], set()).add(r["split"])
