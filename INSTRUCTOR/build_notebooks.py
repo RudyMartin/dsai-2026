@@ -44,9 +44,14 @@ PHOTOS_AND_CHECK = [
      "# 📸 Run this step — add photos of ONE figure, then check everything\n"
      "FIGURE = \"F001\"   # ✏️ change me: a new name for each physical figure\n"
      "CLASS = \"droids\"  # ✏️ change me: droids, helmets, jedi_sith, aliens or humans\n"
+     "import os\n"
      "from google.colab import files\n"
+     "# Uploads go to their own folder, so the camp files are never touched\n"
+     "os.makedirs('/content/uploads', exist_ok=True)\n"
+     "os.chdir('/content/uploads')\n"
      "uploaded = files.upload()\n"
-     "names = ' '.join(f'\"{n}\"' for n in uploaded)\n"
+     "os.chdir('/content/camp')\n"
+     "names = ' '.join(f'\"/content/uploads/{n}\"' for n in uploaded)\n"
      "!python SCRIPTS/camp.py add-photos --figure \"$FIGURE\" --class \"$CLASS\" {names}\n"
      "!rm -f {names}\n"
      "!python SCRIPTS/camp.py check\n"),
@@ -60,10 +65,10 @@ PY101_AND_API = [
     ("markdown", "## 1–2. print, variables and types"),
     ("code", "name = \"Kuiil\"     # str\ncount = 12          # int\nprice = 4.50        # float\n"
              "is_droid = False    # bool\nprint(name, count, price, is_droid)\n"
-             "# ✏️ change me: set name to your favourite figure and run again\n"),
+             "# 👉 try it: set name to your favourite figure and run again\n"),
     ("markdown", "## 3. Lists"),
     ("code", "bins = [\"droids\", \"helmets\", \"jedi_sith\", \"aliens\", \"humans\"]\n"
-             "print(bins[0], len(bins))\n# ✏️ change me: print the last bin\n"),
+             "print(bins[0], len(bins))\n# 👉 try it: print the last bin\n"),
     ("markdown", "## 4. Dictionaries"),
     ("code", "prices = {\"sw1244\": 6.0, \"sw0107\": 450.0}\nprint(prices[\"sw1244\"])\n"
              "prices[\"sw0001\"] = 2.0\nprint(prices)\n"),
@@ -75,6 +80,9 @@ PY101_AND_API = [
     ("code", "def choose_bin(cls, conf, threshold):\n    if conf < threshold:\n        return 6\n"
              "    return bins.index(cls) + 1\n\nprint(choose_bin(\"aliens\", 0.9, 0.7))\n"),
     ("markdown", "## 8–9. Files and CSVs"),
+    ("code", "# A file is just text saved on disk\n"
+             "with open(\"my_first_file.txt\", \"w\") as f:\n    f.write(\"Kuiil,6.0\\n\")\n"
+             "print(open(\"my_first_file.txt\").read())\n"),
     ("code", "import pandas as pd\nlookup = pd.read_csv(\"LOOKUP/all_sw_minifigs.csv\")\n"
              "print(len(lookup), \"Star Wars minifigs\")\nlookup.head()\n"),
     ("markdown", "## Your first API — ask a website for data\n"
@@ -82,12 +90,18 @@ PY101_AND_API = [
     ("code", "import requests\n\nurl = \"https://api.openverse.org/v1/images/\"\n"
              "params = {\"q\": \"lego boba fett\", \"license\": \"cc0,by\", \"page_size\": 5}  # ✏️ change me\n\n"
              "response = requests.get(url, params=params)\nprint(response.status_code)  # 200 means OK\n\n"
-             "data = response.json()  # the reply becomes a Python dictionary\n"
-             "print(data[\"result_count\"], \"photos found\")\n"
-             "for photo in data[\"results\"]:\n    print(photo[\"title\"], \"|\", photo[\"license\"], \"|\", photo[\"url\"])\n"),
+             "data = {\"results\": []}  # stays empty if the website says no\n"
+             "if response.status_code != 200:\n"
+             "    print(\"The website said no (status\", response.status_code, \"). Wait a minute and run this cell again.\")\n"
+             "    print(response.text[:200])\n"
+             "else:\n"
+             "    data = response.json()  # the reply becomes a Python dictionary\n"
+             "    print(data[\"result_count\"], \"photos found\")\n"
+             "    for photo in data[\"results\"]:\n"
+             "        print(photo[\"title\"], \"|\", photo[\"license\"], \"|\", photo[\"url\"])\n"),
     ("markdown", "### Exercise: keep only photos whose title contains the figure's name"),
     ("code", "figure = \"boba fett\"  # ✏️ change me\n"
-             "matches = [p for p in data[\"results\"] if figure in p[\"title\"].lower()]\n"
+             "matches = [p for p in data[\"results\"] if figure in (p.get(\"title\") or \"\").lower()]\n"
              "print(len(matches), \"of\", len(data[\"results\"]), \"titles mention\", figure)\n"),
 ]
 
@@ -104,7 +118,7 @@ def to_ipynb(cells) -> dict:
         if kind == "code":
             cell.update(execution_count=None, outputs=[])
         out.append(cell)
-    return {"cells": out, "nbformat": 4, "nbformat_minor": 5,
+    return {"cells": out, "nbformat": 4, "nbformat_minor": 4,
             "metadata": {"colab": {"provenance": []},
                          "kernelspec": {"name": "python3", "display_name": "Python 3"},
                          "language_info": {"name": "python"}}}
