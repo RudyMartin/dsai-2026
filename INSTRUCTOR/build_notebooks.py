@@ -44,14 +44,16 @@ PHOTOS_AND_CHECK = [
      "# 📸 Run this step — add photos of ONE figure, then check everything\n"
      "FIGURE = \"F001\"   # ✏️ change me: a new name for each physical figure\n"
      "CLASS = \"droids\"  # ✏️ change me: droids, helmets, jedi_sith, aliens or humans\n"
-     "import os\n"
+     "import os, shlex\n"
      "from google.colab import files\n"
      "# Uploads go to their own folder, so the camp files are never touched\n"
      "os.makedirs('/content/uploads', exist_ok=True)\n"
      "os.chdir('/content/uploads')\n"
-     "uploaded = files.upload()\n"
-     "os.chdir('/content/camp')\n"
-     "names = ' '.join(f'\"/content/uploads/{n}\"' for n in uploaded)\n"
+     "try:\n"
+     "    uploaded = files.upload()\n"
+     "finally:\n"
+     "    os.chdir('/content/camp')\n"
+     "names = ' '.join(shlex.quote(f'/content/uploads/{n}') for n in uploaded)\n"
      "!python SCRIPTS/camp.py add-photos --figure \"$FIGURE\" --class \"$CLASS\" {names}\n"
      "!rm -f {names}\n"
      "!python SCRIPTS/camp.py check\n"),
@@ -61,9 +63,9 @@ PHOTOS_AND_CHECK = [
 PY101_AND_API = [
     ("code", run_me_first(load_work=False)),
     ("markdown", "# Day 1 — Python 101 and your first API\n"
-                 "Run each cell, read what it prints, then try the ✏️ change."),
+                 "Run each cell, read what it prints, then do the 👉 try it."),
     ("markdown", "## 1–2. print, variables and types"),
-    ("code", "name = \"Kuiil\"     # str\ncount = 12          # int\nprice = 4.50        # float\n"
+    ("code", "name = \"Kuiil\"     # str  ✏️ change me\ncount = 12          # int\nprice = 4.50        # float\n"
              "is_droid = False    # bool\nprint(name, count, price, is_droid)\n"
              "# 👉 try it: set name to your favourite figure and run again\n"),
     ("markdown", "## 3. Lists"),
@@ -82,7 +84,7 @@ PY101_AND_API = [
     ("markdown", "## 8–9. Files and CSVs"),
     ("code", "# A file is just text saved on disk\n"
              "with open(\"my_first_file.txt\", \"w\") as f:\n    f.write(\"Kuiil,6.0\\n\")\n"
-             "print(open(\"my_first_file.txt\").read())\n"),
+             "with open(\"my_first_file.txt\") as f:\n    print(f.read())\n"),
     ("code", "import pandas as pd\nlookup = pd.read_csv(\"LOOKUP/all_sw_minifigs.csv\")\n"
              "print(len(lookup), \"Star Wars minifigs\")\nlookup.head()\n"),
     ("markdown", "## Your first API — ask a website for data\n"
