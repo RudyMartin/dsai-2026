@@ -3,6 +3,7 @@
 Every photo is turned upright (phone rotation applied), converted to RGB and
 saved as a .jpg named <team>_<figure_id>_<nnn>.jpg in photos/<class>/.
 """
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .figures import append_figures, read_figures
 from .paths import Workspace
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 @dataclass
@@ -31,11 +33,19 @@ def _load_upright_rgb(path: Path) -> Image.Image:
         return img.convert("RGB")
 
 
+def _clean_name(value: str, what: str) -> str:
+    value = value.strip()
+    if not NAME_PATTERN.match(value):
+        raise ValueError(f"{what} can only use letters, numbers, - and _ (got {value!r})")
+    return value
+
+
 def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
                team: str, source: str = "team") -> AddResult:
-    figure_id = figure_id.strip()
-    if not figure_id:
-        raise ValueError("figure_id is empty: give every physical figure a name like F017")
+    """Names may only use letters, numbers, - and _ so a photo can never be
+    saved outside photos/<class>/. Bad names are rejected before anything is written."""
+    figure_id = _clean_name(figure_id, "figure name (figure_id)")
+    team = _clean_name(team, "team name")
     dest = ws.ensure().class_dir(cls)          # raises ValueError for an unknown class
     taken = {r["photo"] for r in read_figures(ws.figures_csv)}
     result, rows, n = AddResult(), [], 1
