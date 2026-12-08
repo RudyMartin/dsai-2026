@@ -21,7 +21,7 @@
 - Every notebook's first cell clones the repo **at a fixed release tag** and installs `requirements.txt` with **exact** versions (`==`).
 - Python dependencies for students: standard library, requests, pandas, NumPy, matplotlib, Pillow (Keras arrives in Plan 2).
 - **Tests do not run on Rudy's Mac** (standing rule: never execute Python on this machine). They run in GitHub Actions. "Run the test" in each task means: commit, push the task branch, and read the CI result (`gh run watch`, `gh run view --log-failed`). Never run `python`/`pytest` locally.
-- Commits: `git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit ...`, message ending with the `Co-Authored-By` line. Work on branch `plan1-foundation`; merge by PR.
+- Commits: author "Rudy Martin" (set in the repo's local git config); message ending with the `Co-Authored-By` line. Work on branch `plan1-foundation`; merge by PR.
 
 **Prerequisite (Rudy's decision, before Task 1):** the repo must exist on GitHub for CI, and must be **public** (or the release zip public) for Colab to clone it without credentials. Until then, tasks can be written but not tested.
 
@@ -152,7 +152,7 @@ def test_unknown_class_is_rejected_with_the_valid_list(tmp_path):
 
 ```bash
 git add requirements.txt requirements-dev.txt .github tests
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: workspace layout"
+git commit -m "test: workspace layout"
 git push -u origin plan1-foundation && gh run watch --exit-status
 ```
 Expected: FAIL — `ModuleNotFoundError: No module named 'campkit'`.
@@ -218,7 +218,7 @@ class Workspace:
 
 ```bash
 git add SCRIPTS
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: workspace layout and pinned requirements
+git commit -m "feat: workspace layout and pinned requirements
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -283,7 +283,7 @@ def test_missing_columns_are_named(tmp_path):
 
 ```bash
 git add tests/test_figures.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: figures.csv"
+git commit -m "test: figures.csv"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `No module named 'campkit.figures'`.
@@ -332,7 +332,7 @@ def append_figures(path: Path, rows: list[dict]) -> None:
 
 ```bash
 git add SCRIPTS/campkit/figures.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: figures.csv read/write/append
+git commit -m "feat: figures.csv read/write/append
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -421,7 +421,7 @@ def test_bad_class_or_empty_figure_id_is_rejected(tmp_path):
 
 ```bash
 git add tests/test_photos.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: add photos"
+git commit -m "test: add photos"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `No module named 'campkit.photos'`.
@@ -499,7 +499,7 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
 
 ```bash
 git add SCRIPTS/campkit/photos.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: add photos (upright RGB jpg, safe numbering)
+git commit -m "feat: add photos (upright RGB jpg, safe numbering)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -590,7 +590,7 @@ def test_problems_are_reported_in_plain_words(tmp_path):
 
 ```bash
 git add tests/test_check.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: check and by-figure split"
+git commit -m "test: check and by-figure split"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `No module named 'campkit.check'`.
@@ -702,7 +702,7 @@ def check(ws: Workspace) -> CheckReport:
 
 ```bash
 git add SCRIPTS/campkit/check.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: camp check with by-figure split
+git commit -m "feat: camp check with by-figure split
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -762,7 +762,7 @@ def test_load_refuses_paths_outside_the_workspace(tmp_path):
 
 ```bash
 git add tests/test_workzip.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: team work zip"
+git commit -m "test: team work zip"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `No module named 'campkit.workzip'`.
@@ -812,7 +812,7 @@ def load_work(ws: Workspace, zip_path: Path) -> int:
 
 ```bash
 git add SCRIPTS/campkit/workzip.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: save and load team work as one zip
+git commit -m "feat: save and load team work as one zip
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -923,7 +923,7 @@ photo,figure_id,class,source,team,sw_id,notes
 
 ```bash
 git add tests/test_setup.py tests/test_cli.py DATA/starter/figures.csv
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: setup and camp CLI"
+git commit -m "test: setup and camp CLI"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `No module named 'campkit.setup'`, and `camp.py` not found.
@@ -1085,7 +1085,7 @@ if __name__ == "__main__":
 
 ```bash
 git add SCRIPTS/campkit/setup.py SCRIPTS/camp.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: camp setup and command-line front end
+git commit -m "feat: camp setup and command-line front end
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -1144,7 +1144,7 @@ def test_three_cell_shape_for_step_notebooks(tmp_path):
 
 ```bash
 git add tests/test_notebooks.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: generated notebooks"
+git commit -m "test: generated notebooks"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `build_notebooks.py` not found.
@@ -1295,14 +1295,14 @@ Append to `.github/workflows/tests.yml` under `steps:` (before `pytest`):
 ```
 ```bash
 git add INSTRUCTOR/build_notebooks.py .github/workflows/tests.yml
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: notebook builder
+git commit -m "feat: notebook builder
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status || true
 RUN=$(gh run list --branch plan1-foundation --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run download "$RUN" -n notebooks -D NOTEBOOKS
 git add NOTEBOOKS
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "feat: Day 1 notebooks (generated)
+git commit -m "feat: Day 1 notebooks (generated)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
@@ -1352,7 +1352,7 @@ def test_starter_set_alone_is_ready_to_train(tmp_path):
 
 ```bash
 git add tests/test_starter.py
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "test: starter set is trainable"
+git commit -m "test: starter set is trainable"
 git push && gh run watch --exit-status
 ```
 Expected: FAIL — `droids has fewer than 2 figures` (and the other classes).
@@ -1373,7 +1373,7 @@ Show Rudy the table (photo, class, figure_id, doubtful ones from `disputes.csv`)
 
 ```bash
 git add DATA/starter DATA/disputes.csv
-git -c user.name="Rudy Martin" -c user.email=realrudymartin@gmail.com commit -m "data: starter set (labelled, reviewed)
+git commit -m "data: starter set (labelled, reviewed)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push && gh run watch --exit-status
