@@ -1,0 +1,61 @@
+import pytest
+from PIL import Image
+
+from campkit.figures import read_figures
+from campkit.paths import Workspace
+from campkit.photos import add_photos
+from conftest import make_image
+
+
+def test_adds_upright_rgb_jpgs_and_records_rows(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    src = make_image(tmp_path / "in" / "IMG_1.jpg", size=(40, 20), orientation=6)  # stored sideways
+    res = add_photos(ws, [src], figure_id="F017", cls="droids", team="red")
+    assert res.added == ["photos/droids/red_F017_001.jpg"]
+    with Image.open(ws.root / res.added[0]) as img:
+        assert img.size == (20, 40)          # rotation baked in
+        assert img.mode == "RGB"
+        assert img.getexif().get(0x0112) in (None, 1)
+    (r,) = read_figures(ws.figures_csv)
+    assert (r["figure_id"], r["class"], r["source"], r["team"]) == ("F017", "droids", "team", "red")
+
+
+def test_png_with_transparency_becomes_rgb_jpg(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    p = tmp_path / "in" / "a.png"
+    p.parent.mkdir(parents=True)
+    Image.new("RGBA", (10, 10), (0, 0, 0, 0)).save(p)
+    res = add_photos(ws, [p], "F001", "humans", "blue")
+    with Image.open(ws.root / res.added[0]) as img:
+        assert img.mode == "RGB"
+
+
+def test_numbering_continues_and_never_overwrites(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    b = make_image(tmp_path / "in" / "b.jpg")
+    add_photos(ws, [a], "F001", "aliens", "red")
+    res = add_photos(ws, [b], "F001", "aliens", "red")
+    assert res.added == ["photos/aliens/red_F001_002.jpg"]
+    assert len(read_figures(ws.figures_csv)) == 2
+
+
+def test_non_images_are_skipped_not_fatal(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    bad = tmp_path / "in" / "notes.txt"
+    bad.parent.mkdir(parents=True)
+    bad.write_text("hello")
+    broken = tmp_path / "in" / "broken.jpg"
+    broken.write_bytes(b"not a jpeg")
+    res = add_photos(ws, [bad, broken], "F001", "droids", "red")
+    assert res.added == []
+    assert sorted(res.skipped) == ["broken.jpg", "notes.txt"]
+
+
+def test_bad_class_or_empty_figure_id_is_rejected(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    with pytest.raises(ValueError):
+        add_photos(ws, [a], "F001", "wookiees", "red")
+    with pytest.raises(ValueError, match="figure_id"):
+        add_photos(ws, [a], "  ", "droids", "red")
