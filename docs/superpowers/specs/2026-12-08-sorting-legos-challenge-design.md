@@ -224,7 +224,7 @@ dsai-2026/
 │   ├── figures.csv  kit_lots.csv  prices.csv  ebay_test_urls.csv  disputes.csv
 ├── SCRIPTS/
 │   ├── camp.py                # the one program: every `camp <command>` in Section 4
-│   └── camp/                  # its parts: data, train, predict, sort, tracks/, score, charts
+│   └── campkit/               # its parts: data, train, predict, sort, tracks/, score, charts
 ├── requirements.txt           # exact pinned versions (Colab + sorter stations)
 ├── NOTEBOOKS/                 # thin 3-cell Colab notebooks, one per session; all logic is in SCRIPTS
 │   ├── day1_python101_and_api.ipynb
