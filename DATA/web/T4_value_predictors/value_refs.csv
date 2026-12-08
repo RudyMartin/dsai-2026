@@ -1,0 +1,38 @@
+sw_id,fig_num,name,ref_url,ref_type,notes
+sw0275,fig-000316,"Boba Fett, White Armor (2010 promo 2853835)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw0275#T=P,bricklink_price_guide,"tier=high: BrickEconomy (https://www.brickeconomy.com/minifig/sw0275/boba-fett-white) and Brickranker (https://brickranker.com/rankings/minifigures/sw0275) list it at roughly $250-$470; sw ID from BrickLink catalog search, not in LOOKUP files"
+sw0493,fig-003999,"Darth Maul, Horns, Mechanical Legs (2013, 75022)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw0493#T=P,bricklink_price_guide,"tier=mid: Brickset lists ~$21 used / ~$30 new (https://brickset.com/minifigs/in-75022-1); BrickEconomy listings $30-$95 (https://www.brickeconomy.com/minifig/sw0493/darth-maul)"
+sw0284,fig-003843,"Aayla Secura, Medium Blue (2010, 8098)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw0284#T=P,bricklink_price_guide,"no tier: value not read from a cited page; BrickEconomy page https://www.brickeconomy.com/minifig/sw0284/aayla-secura"
+sw0254,fig-003855,"General Grievous, Printed, Tan (2010, 8095)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw0254#T=P,bricklink_price_guide,"tier=mid: Brickset ~$33 used / ~$52 new (https://brickset.com/minifigs/in-8095-1), Brickranker ~$32"
+sw0247,fig-003713,"Admiral Ackbar, White Outfit (2009, 7754)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw0247#T=P,bricklink_price_guide,"tier=mid: Brickranker ~$12 (https://brickranker.com/rankings/minifigures/sw0247/admiral-ackbar), BrickPicker ~$8-19"
+sw0005,fig-003513,"Scout Trooper, Yellow Head with Black Visor (1999, 7128)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw0005#T=P,bricklink_price_guide,"tier=low: Brickset ~$4.56 used / ~$9.55 new (https://brickset.com/minifigs/in-7128-1); variants sw0005a/sw0005b exist"
+,fig-003717,"Lando Calrissian, Sand Blue Cape, Sand Blue Legs (2009, 7754)",https://brickset.com/minifigs/in-7754-1,brickset,"link-only photo title gives BrickLink sw0251 (not checked); no tier"
+,fig-004085,"Boba Fett, 75060 UCS Slave I (2015)",https://brickset.com/minifigs/in-75060-1,brickset,link-only photo; no tier
+,fig-003815,"Paploo, Ewok, Tan Hood with Reddish Brown Face (2009, 8038)",https://brickset.com/minifigs/in-8038-1,brickset,no tier
+,fig-004066,"Greedo, Sand Green Skin, No Knee Strap (2014, 75052)",https://brickset.com/minifigs/in-75052-1,brickset,no tier; alt fig-004311 (75205)
+,fig-003849,"Boba Fett, Reddish Brown Pauldron (2010, 8097)",https://brickset.com/minifigs/in-8097-1,brickset,no tier
+,fig-003679,"Snowtrooper, Light Bluish Gray Hips, White Hands (2007, 8084)",https://brickset.com/minifigs/in-8084-1,brickset,no tier; generic match
+,fig-003697,"Stormtrooper, Black Lines on Nose Vent (2007)",https://brickset.com/minifigs/in-10212-1,brickset,no tier; generic match; many sets
+sw1094,fig-010291,"Clone Trooper, 501st Legion, White Arms (2020, 75280)",https://www.bricklink.com/v2/catalog/catalogitem.page?M=sw1094#T=P,bricklink_price_guide,no tier; photo may be a custom figure
+,fig-003758,"Darth Vader, White Pupils (2010)",https://brickset.com/minifigs/in-10212-1,brickset,no tier; generic match
+,fig-004240,Imperial Death Trooper (2017),https://brickset.com/minifigs/in-75165-1,brickset,no tier
+,fig-003553,"Princess Leia, Slave Outfit, Black Eyes (2006, 6210)",https://brickset.com/minifigs/in-6210-1,brickset,no tier
+,fig-004084,"Han Solo, White Shirt, Reddish Brown Legs (2015, 75060)",https://brickset.com/minifigs/in-75060-1,brickset,no tier; generic match
+,fig-003757,"Princess Leia, White Robe, Plain Belt (2011, 7965)",https://brickset.com/minifigs/in-7965-1,brickset,no tier; generic match
+,fig-003544,"Stormtrooper, Plain Light Nougat Head (2006, 6211)",https://brickset.com/minifigs/in-6211-1,brickset,no tier; generic match
+,fig-003551,"Lando Calrissian, Skiff Guard Disguise (2006, 6210)",https://brickset.com/minifigs/in-6210-1,brickset,no tier
+,fig-002057,"Rey, Dark Tan Robe (2015)",https://brickset.com/minifigs/in-75099-1,brickset,no tier
+,fig-003774,"Padme Amidala, Light Bluish Gray Tunic (2011, 7961)",https://brickset.com/minifigs/in-7961-1,brickset,no tier; generic match
+,fig-003949,"Luke Skywalker, Black Robes, White Pupils (2010, 10212)",https://brickset.com/minifigs/in-10212-1,brickset,no tier; generic match
+,fig-003761,"Obi-Wan Kenobi, Old, Reddish Brown Hood and Cape (2011)",https://brickset.com/minifigs?query=Obi-Wan+Kenobi,brickset,no tier; generic match
+,fig-003651,"Obi-Wan Kenobi, Dark Orange Legs, Cape (2005, 7255)",https://brickset.com/minifigs/in-7255-1,brickset,no tier; generic match
+,fig-003653,"Anakin Skywalker, Transformation (2005, 7251)",https://brickset.com/minifigs/in-7251-1,brickset,no tier; generic match
+,fig-004052,"Qui-Gon Jinn, Printed Legs, Cape (2014, 75058)",https://brickset.com/minifigs/in-75058-1,brickset,no tier; generic match
+,fig-003724,"Ahsoka Tano, Padawan, Light Bluish Gray Legs (2008)",https://brickset.com/minifigs?query=Ahsoka,brickset,no tier
+,fig-003765,"Yoda, Sand Green Head, Clone Wars (2009)",https://brickset.com/minifigs?query=Yoda,brickset,no tier; generic match
+,fig-004162,"Mace Windu, Dark Tan Printed Legs (2018, 75199)",https://brickset.com/minifigs/in-75199-1,brickset,no tier; generic match
+,fig-002047,"Count Dooku, Light Bluish Gray Hair (2009)",https://brickset.com/minifigs?query=Count+Dooku,brickset,no tier
+,fig-003668,"Super Battle Droid, Pearl Dark Gray (2007)",https://brickset.com/minifigs?query=Super+Battle+Droid,brickset,link-only photo; no tier
+,fig-003688,"Battle Droid Security, Dark Red Torso (2007, 7662)",https://brickset.com/minifigs/in-7662-1,brickset,link-only photo; no tier
+,fig-003612,"Battle Droid, Two Bent Arms",https://brickset.com/minifigs?query=Battle+Droid,brickset,link-only photos; no tier
+,fig-003826,"AT-AT Driver, White Uniform (2010, 8084/8129)",https://brickset.com/minifigs/in-8084-1,brickset,link-only photo; no tier
+,fig-003852,"Emperor Palpatine, Black Hands (2008)",https://brickset.com/minifigs?query=Emperor+Palpatine,brickset,link-only photo; no tier; generic

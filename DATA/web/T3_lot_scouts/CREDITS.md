@@ -1,0 +1,62 @@
+# Credits — T3 Lot Scouts images
+
+All images below are CC0, Public Domain Mark or CC BY, found through Openverse. Licence and landing page are as reported by the source.
+
+- T3_pile_001.jpg — "Ground Assault Time" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/5738458732
+- T3_pile_002.jpg — "Star Wars Funnies" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/5335976122
+- T3_pile_003.jpg — "Defend The Beacon - 03" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/6008560212
+- T3_pile_004.jpg — "Defend The Beacon - Mission 9.3 Nelvaan" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/6008579042
+- T3_pile_005.jpg — "Destroy The Guild XI - Mission 6.3" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/5714223605
+- T3_pile_006.jpg — "Crusaders Of Gand - Mission 7.1" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/5762594634
+- T3_pile_007.jpg — "LEGO Star Wars Rebels – Imperial Day" by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/16267255644
+- T3_pile_008.jpg — "OMG. Omega Squad." by Chaotic Good01, CC BY v2.0, https://www.flickr.com/photos/32052070@N08/3476486700
+- T3_pile_009.jpg — "Lego Star Wars: MOC battle of Kashyyyk" by Legoswbr, CC BY v2.0, https://www.flickr.com/photos/148063681@N02/38049929764
+- T3_pile_010.jpg — "Lego Star Wars MOC Battle of Geonosis" by Legoswbr, CC BY v2.0, https://www.flickr.com/photos/148063681@N02/23959839178
+- T3_pile_011.jpg — "Lego Star Wars: MOC Battle of kashyyyk" by Legoswbr, CC BY v2.0, https://www.flickr.com/photos/148063681@N02/37867029304
+- T3_pile_012.jpg — "Lego Star Wars: MOC Battle of kashyyyk" by Legoswbr, CC BY v2.0, https://www.flickr.com/photos/148063681@N02/37695626945
+- T3_pile_013.jpg — "Lego Star Wars MOC: Second battle of Geonosis" by Legoswbr, CC BY v2.0, https://www.flickr.com/photos/148063681@N02/43881270770
+- T3_pile_014.jpg — "Battle on Orto Plutonia" by Legoswbr, CC BY v2.0, https://www.flickr.com/photos/148063681@N02/36269444724
+- T3_pile_015.jpg — "Complete Set" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/4900580913
+- T3_pile_016.jpg — "May the 4th be with You!" by RavindanLEGO, CC BY v2.0, https://www.flickr.com/photos/100615199@N02/26728576162
+- T3_pile_017.jpg — "Stingray's 2nd Mission(shoot 1)" by minivan1411, CC BY v2.0, https://www.flickr.com/photos/72694620@N04/7422975904
+- T3_pile_018.jpg — "Clone Wars Minifigure Collection (Pro)" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/5968705986
+- T3_pile_019.jpg — "Star Wars Collection" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/4995349881
+- T3_pile_020.jpg — "Stingray Squad" by minivan1411, CC BY v2.0, https://www.flickr.com/photos/72694620@N04/7164093395
+- T3_pile_021.jpg — "LEGO-PR01A-05" by Peter-Brisbane, Public Domain Mark v1.0, https://www.flickr.com/photos/147114891@N07/33321542012
+- T3_pile_023.jpg — "Day 231" by pasukaru76, CC0 v1.0, https://www.flickr.com/photos/38451115@N04/4468858514
+- T3_pile_024.jpg — "Storm Trooper Fever..." by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/16127356694
+- T3_pile_025.jpg — "LEGO Star Wars Rebels AT-DP Patrol" by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/16267244184
+- T3_pile_026.jpg — "Emperor Arrives at the Death Star" by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/20402604180
+- T3_pile_027.jpg — "LEGO Star Wars Rebels, AT-DP Pilot" by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/16889626885
+- T3_pile_028.jpg — "Emperor Arrives at the Death Star" by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/20402563518
+- T3_pile_029.jpg — "Imperial Shuttle Tyderium" by Adam Purves (S3ISOR), CC BY v2.0, https://www.flickr.com/photos/59263516@N08/20402619200
+- T3_pile_030.jpg — "Lego Set 10212 Imperial Shuttle" by Dude of Lego, CC BY v2.0, https://www.flickr.com/photos/55053477@N07/5105346956
+- T3_pile_031.jpg — "Lego Set 8039 Venator-class Republic Attack Cruiser" by Dude of Lego, CC BY v2.0, https://www.flickr.com/photos/55053477@N07/5104757423
+- T3_pile_032.jpg — "Lego Set 10212 Imperial Shuttle" by Dude of Lego, CC BY v2.0, https://www.flickr.com/photos/55053477@N07/5105346764
+- T3_pile_033.jpg — "lego-stormtroopers" by T-G-I-F, CC0 v1.0, https://www.flickr.com/photos/160894701@N05/43479689250
+- T3_pile_034.jpg — "Star Wars Legos, Stormtroopers. Location" by unknown (via rawpixel), CC0 v1.0, https://www.rawpixel.com/image/6113630/photo-image-public-domain-black-white
+- T3_pile_035.jpg — "Star Wars Legos, Stormtroopers. Location" by unknown (via rawpixel), CC0 v1.0, https://www.rawpixel.com/image/6112993/photo-image-public-domain-star-free
+- T3_pile_036.jpg — "Troop Inspection (Explored)" by pasukaru76, CC0 v1.0, https://www.flickr.com/photos/38451115@N04/4016842259
+- T3_pile_037.jpg — "Minifigures Front" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/6816771223
+- T3_pile_038.jpg — "Droid Height Comparison" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/6816771689
+- T3_pile_039.jpg — "Sig-Figs: Past And Present" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/5602069244
+- T3_pile_040.jpg — "Stingray's 2nd Mission(shoot 2)" by minivan1411, CC BY v2.0, https://www.flickr.com/photos/72694620@N04/7556701436
+- T3_pile_041.jpg — "Mission 10.1 - Front" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/6131720888
+- T3_pile_042.jpg — "Day 365" by pasukaru76, CC0 v1.0, https://www.flickr.com/photos/38451115@N04/4875860659
+- T3_pile_043.jpg — "Star Wars Days 2013 at LEGOLAND" by Ayleen Dority, CC BY v2.0, https://www.flickr.com/photos/23978325@N05/9090248339
+- T3_pile_044.jpg — "Star Wars Days 2013 at LEGOLAND" by Ayleen Dority, CC BY v2.0, https://www.flickr.com/photos/23978325@N05/9090246919
+- T3_pile_045.jpg — "SW display case Update 8-2-10" by Masked Builder, CC BY v2.0, https://www.flickr.com/photos/47285408@N04/4852805833
+- T3_pile_046.jpg — "Rebel Collection" by GE0pdx, CC BY v2.0, https://www.flickr.com/photos/40939822@N03/5568009061
+- T3_pile_047.jpg — "[165/365] Squadron" by pasukaru76, CC0 v1.0, https://www.flickr.com/photos/38451115@N04/5438336821
+- T3_pile_048.jpg — "This is the Way" by floodllama, CC BY v2.0, https://www.flickr.com/photos/38446022@N00/51945669472
+- T3_pile_049.jpg — "MU3A8378" by lbaswjk3ja, CC BY v2.0, https://www.flickr.com/photos/38273009@N06/28790119410
+- T3_pile_050.jpg — "MU3A8373" by lbaswjk3ja, CC BY v2.0, https://www.flickr.com/photos/38273009@N06/28790119620
+- T3_pile_051.jpg — "MU3A8369" by lbaswjk3ja, CC BY v2.0, https://www.flickr.com/photos/38273009@N06/28790119960
+- T3_pile_052.jpg — "2016_KYLO REN in STAR WARS(Lego Custom by ZEROBAEK)" by master.hobbybrick, CC BY v2.0, https://www.flickr.com/photos/126674855@N08/24647515040
+- T3_pile_053.jpg — "Lego Star Wars" by GeekShadow, CC BY v2.0, https://www.flickr.com/photos/88985500@N00/23447788003
+- T3_pile_054.jpg — "Legoland Resort Windsor 04-05-2012" by Karen Roe, CC BY v2.0, https://www.flickr.com/photos/28752865@N08/7616169562
+- T3_pile_055.jpg — "Lego Star Wars Miniland @Legoland. Battle of Kashyyyk (Clone Wars). #starwars #lego" by AngryJulieMonday, CC BY v2.0, https://www.flickr.com/photos/33731571@N07/7852468102
+- T3_pile_056.jpg — "Rebel Alliance facility established on Hoth" by e.r.w.i.n., CC BY v2.0, https://www.flickr.com/photos/51278495@N06/4828641706
+- T3_pile_057.jpg — "89/366 - We were doing okay until you came along" by p_a_h, CC BY v2.0, https://www.flickr.com/photos/64654599@N00/7142817105
+- T3_pile_058.jpg — "LEGO Star Wars R2D2 and C3PO Group Minifigurine" by qnrshop, CC BY v2.0, https://www.flickr.com/photos/126293860@N05/15412307112
+- T3_pile_059.jpg — "LEGO Star Wars R2D2 and C3PO Group Minifigurine" by qnrshop, CC BY v2.0, https://www.flickr.com/photos/126293860@N05/15226050438

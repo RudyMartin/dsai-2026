@@ -1,0 +1,64 @@
+# Credits — T1 Bin Builders copied images
+
+All images below were copied under their open licence (CC0, public domain mark, or CC BY). Titles and creators are as given on the landing page.
+
+- T1_droids_001.jpg — "I hope you are the droid I am looking for... #starwars #geek #love #nerd #valentine #valentinesday #droid #c3po" by betsyweber, CC BY 2.0, https://www.flickr.com/photos/34666709@N00/15754791324
+- T1_droids_002.jpg — "Day 6-Assassin Droid" by Masked Builder, CC BY 2.0, https://www.flickr.com/photos/47285408@N04/4876912454
+- T1_droids_003.jpg — "Lego Star Wars Advent Calendar: Day 13. R2-Q5 Astromech Droid. The R2-Q5 was an R2-series astromech droid produced by Industrial Automation. R2-Q5 was a well-equiped droid, with tools for repairing starships and special, hidden spy devices. He was also on" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6506026357
+- T1_droids_004.jpg — "LEGO C3PO Protocol Black Droid Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15409462461
+- T1_droids_005.jpg — "LEGO C3PO Protocol Black Droid Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15409462451
+- T1_droids_006.jpg — "LEGO K3PO Protocol White Droid 7666 Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15226101497
+- T1_droids_007.jpg — "LEGO K3PO Protocol White Droid 7666 Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15409462421
+- T1_droids_008.jpg — "Lego Star Wars Advent Calendar: Day 11. OOM-series battle droid. While physically identical to the B1 battle droid, the OOM-series possessed more advanced and independent programming. They were already a common sight in the galaxy before the Invasion of N" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6500039131
+- T1_helmets_001.jpg — "Lego Storm Trooper" by wwarby, CC BY 2.0, https://www.flickr.com/photos/26782864@N00/11457147055
+- T1_helmets_002.jpg — "Sgt. 'Lancer' CT*-4208" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7349305826
+- T1_helmets_003.jpg — "'Duces' TK*-2222" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7164093979
+- T1_helmets_004.jpg — "Sgt. 'Lancer' CT*-4208" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7164095055
+- T1_helmets_005.jpg — "'Vix' CT*-5189" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7349304520
+- T1_helmets_006.jpg — "'Surge' CT*-434/1053" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7349304746
+- T1_helmets_007.jpg — "Sgt. 'Lancer' CT*-4208" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7349305178
+- T1_helmets_008.jpg — "[45/365] Yeti" by pasukaru76, CC0 1.0, https://www.flickr.com/photos/38451115@N04/5083742177
+- T1_helmets_009.jpg — "[172/365] Breakfast" by pasukaru76, CC0 1.0, https://www.flickr.com/photos/38451115@N04/5459428379
+- T1_helmets_010.jpg — "Snowtrooper" by jeffk, CC BY 2.0, https://www.flickr.com/photos/44124372247@N01/2460503024
+- T1_helmets_011.jpg — "LEGO Star Wars Scout Trooper 7128 Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15226050248
+- T1_helmets_012.jpg — "LEGO Star Wars Scout Trooper 7128 Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15389603826
+- T1_helmets_013.jpg — "Scout Trooper on Bike" by valiant aja, CC BY 2.0, https://www.flickr.com/photos/54976431@N02/12653893994
+- T1_helmets_014.jpg — "Lego Star Wars Advent Calendar: Day 19. TIE Pilot. TIE pilots served in the Imperial Navy by piloting the various TIE series starfighters. #starwars #adventcalendar" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6540235387
+- T1_helmets_015.jpg — "Of course the tie fighter needs a pilot! #starwarsxmas #lego #adventcalendar day 11" by gabemac, CC BY 2.0, https://www.flickr.com/photos/38366783@N00/15974933186
+- T1_helmets_016.jpg — "Lego Star Wars Advent Calendar: Day 16. Clone Pilot. Clone trooper pilots were special clone troopers bred in the Kamino cloning centers for the purpose of piloting craft of the Grand Army of the Republic and the early Galactic Empire. #starwars #adventca" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6538568843
+- T1_helmets_017.jpg — "LEGO Star Wars Clone Pilot Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15409462171
+- T1_helmets_018.jpg — "Popularity" by pasukaru76, CC0 1.0, https://www.flickr.com/photos/38451115@N04/4005076313
+- T1_helmets_019.jpg — "LEGO Stormtrooper Star Wars Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15412306492
+- T1_helmets_020.jpg — "LEGO Star Wars Darth Vader 10221 Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15389604066
+- T1_helmets_021.jpg — "LEGO Star Wars Darth Vader 7263 Minifigurine" by qnrshop, CC BY 2.0, https://www.flickr.com/photos/126293860@N05/15226050678
+- T1_jedi_sith_001.jpg — "Alternate Darth Vader (Explored)" by pasukaru76, CC0 1.0, https://www.flickr.com/photos/38451115@N04/4182155275
+- T1_jedi_sith_002.jpg — "The Chosen One" by Masked Builder, CC BY 2.0, https://www.flickr.com/photos/47285408@N04/5984537800
+- T1_jedi_sith_003.jpg — "Lightsabre" by srgpicker, CC BY 2.0, https://www.flickr.com/photos/91485322@N00/2227094984
+- T1_jedi_sith_004.jpg — "Lord Sith Darth Maul" by joseteo2, CC BY 2.0, https://www.flickr.com/photos/97831371@N03/14045338426
+- T1_jedi_sith_005.jpg — "Hate leads to suffering" by pasukaru76, CC0 1.0, https://www.flickr.com/photos/38451115@N04/5152497973
+- T1_jedi_sith_006.jpg — "[50/365] Yoda" by pasukaru76, CC0 1.0, https://www.flickr.com/photos/38451115@N04/5099611355
+- T1_jedi_sith_007.jpg — "Count Dooku" by Tracheotomy Bob, CC BY 2.0, https://www.flickr.com/photos/58986718@N04/5818575782
+- T1_jedi_sith_008.jpg — "Qui Gon Jinn" by crosathorian, CC BY 2.0, https://www.flickr.com/photos/91084415@N00/32926983147
+- T1_jedi_sith_009.jpg — "Mace Berry" by crosathorian, CC BY 2.0, https://www.flickr.com/photos/91084415@N00/48063758883
+- T1_aliens_001.jpg — "LEGO Star Wars Advent 2015 Days 4/6" by Bill Ward's Brickpile, CC BY 2.0, https://www.flickr.com/photos/23501684@N00/23204903299
+- T1_aliens_002.jpg — "LEGO Star Wars Advent 2015 Day 4" by Bill Ward's Brickpile, CC BY 2.0, https://www.flickr.com/photos/23501684@N00/23443988321
+- T1_aliens_003.jpg — "LEGO Star Wars Advent 2015 Days 3-5" by Bill Ward's Brickpile, CC BY 2.0, https://www.flickr.com/photos/23501684@N00/23257003180
+- T1_aliens_004.jpg — "LEGO Star Wars Advent 2015 Days 3-4" by Bill Ward's Brickpile, CC BY 2.0, https://www.flickr.com/photos/23501684@N00/23526439125
+- T1_aliens_005.jpg — "LEGO Star Wars Advent 2015 Day 8" by Bill Ward's Brickpile, CC BY 2.0, https://www.flickr.com/photos/23501684@N00/23535608351
+- T1_aliens_006.jpg — "LEGO Star Wars Advent 2015 Days 7-9: Ewok Collection" by Bill Ward's Brickpile, CC BY 2.0, https://www.flickr.com/photos/23501684@N00/23670361675
+- T1_aliens_007.jpg — "Wicket's View" by minivan1411, CC BY 2.0, https://www.flickr.com/photos/72694620@N04/7369341912
+- T1_aliens_008.jpg — "Our love will Endor... #Endor #ewok #starwars #love #geek #nerd #valentine #heart #valentinesday" by betsyweber, CC BY 2.0, https://www.flickr.com/photos/34666709@N00/16191447337
+- T1_aliens_009.jpg — "JS120020" by crosathorian, CC BY 2.0, https://www.flickr.com/photos/91084415@N00/49999486331
+- T1_aliens_010.jpg — "JS060553" by crosathorian, CC BY 2.0, https://www.flickr.com/photos/91084415@N00/46286504534
+- T1_aliens_011.jpg — "JS060017" by crosathorian, CC BY 2.0, https://www.flickr.com/photos/91084415@N00/49980788058
+- T1_aliens_012.jpg — "It's a trap! ~Admiral Ackbar" by betsyweber, CC BY 2.0, https://www.flickr.com/photos/34666709@N00/8782517595
+- T1_aliens_013.jpg — "This Wookiee wants nookie! #geek #starwars #love #nerd #valentine #valentinesday #chewbaca #chewie" by betsyweber, CC BY 2.0, https://www.flickr.com/photos/34666709@N00/16351198406
+- T1_aliens_014.jpg — "Project 365 336/365: Lego Star Wars Advent Calendar: Day 2. Nute Gunray. A Neimoidian from the planet Neimoidia. Following a stint as Minister for the Trade Federation, he rose in power after the Stark Hyperspace War in 44 BBY, eventually becoming Viceroy" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6442842575
+- T1_aliens_015.jpg — "Project 365 358/365 Lego Star Wars Advent Calendar: Day 24. Yoda. Yoda was one of the most renowned and powerful Jedi Masters in galactic history. He was known for his legendary wisdom, mastery of the Force and skills in lightsaber combat. He is dressed i" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6567944509
+- T1_humans_001.jpg — "Feel the force Luke. . ." by Elsie esq., CC BY 2.0, https://www.flickr.com/photos/61132483@N00/26356499482
+- T1_humans_002.jpg — "Lego Star Wars Advent Calendar: Day 8. Rebel Pilot. Rebel pilots flew starfighters, light freighters, and atmospheric repulsorlift vehicles for the Alliance Starfighter Corps of the Alliance to Restore the Republic during the Galactic Civil War. #starwars" by AngryJulieMonday, CC BY 2.0, https://www.flickr.com/photos/33731571@N07/6477805887
+- T1_humans_003.jpg — "Celebrate Valentine's Day Hans style... Solo! #geek #hanssolo #starwars #nerd #lego #love #minifig #valentine #valentinesday" by betsyweber, CC BY 2.0, https://www.flickr.com/photos/34666709@N00/16375696671
+- T1_humans_004.jpg — "Han Solo" by Mypoorbrain, CC BY 2.0, https://www.flickr.com/photos/25867533@N07/6564652395
+- T1_humans_005.jpg — "Princess Leia Organa" by Mypoorbrain, CC BY 2.0, https://www.flickr.com/photos/25867533@N07/6564650999
+- T1_humans_006.jpg — "Han Solo - UCS Millennium Falcon" by Ladondorf, CC BY 2.0, https://www.flickr.com/photos/146654109@N08/37101221676
+- T1_humans_007.jpg — "DSC04216" by classroomcamera, CC BY 2.0, https://www.flickr.com/photos/155535822@N07/27066961617

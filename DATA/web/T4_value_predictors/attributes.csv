@@ -1,0 +1,37 @@
+file_or_url,sw_id,fig_num,class,has_weapon,has_cape_or_robe,has_helmet,printed_legs,condition_visible,notes
+T4_aliens_001.jpg,,fig-003815,aliens,no,no,no,no,unclear,"holds a gold ring prop; cloth-look hood counted as headgear, not cape"
+T4_aliens_002.jpg,,fig-003713,aliens,no,no,no,no,unclear,holds a spork (not a LEGO weapon); text overlay
+T4_aliens_003.jpg,,fig-004066,aliens,yes,no,no,no,unclear,blaster pistol; figure small in frame
+T4_aliens_004.jpg,,fig-004066,aliens,yes,no,no,no,unclear,blaster pistol; plain azure legs
+T4_droids_001.jpg,,fig-003855,droids,yes,no,no,no,unclear,four lightsabers; no cape visible (set version may include one); dark photo
+T4_helmets_001.jpg,,fig-003849,helmets,yes,yes,yes,unclear,unclear,blaster rifle; reddish-brown cape/pauldron; legs show some detail but not sharp
+T4_helmets_002.jpg,,fig-003679,helmets,no,no,yes,no,unclear,black-and-white photo; plain legs
+T4_helmets_003.jpg,,fig-003679,helmets,no,no,yes,no,unclear,holds chrome screws (non-LEGO props)
+T4_helmets_004.jpg,,fig-003513,helmets,no,no,yes,no,new,shop product photo; plain white legs
+T4_helmets_005.jpg,,fig-003513,helmets,no,no,yes,no,new,same figure as helmets_004
+T4_helmets_006.jpg,,fig-003697,helmets,yes,no,yes,no,unclear,E-11 blaster; plain white legs
+T4_helmets_007.jpg,sw1094,fig-010291,helmets,no,no,yes,yes,unclear,blue 501st markings printed on legs and torso; possibly custom print
+T4_helmets_008.jpg,,fig-003758,helmets,no,yes,yes,unclear,unclear,very dark photo; cape visible; legs not visible
+T4_helmets_009.jpg,,fig-000316,helmets,yes,no,yes,no,unclear,white prototype armor; holds blaster with red tip
+T4_helmets_010.jpg,,fig-004240,helmets,yes,no,yes,yes,unclear,blaster; printed dark legs; other figures blurred behind
+T4_humans_001.jpg,,fig-003553,humans,no,no,no,yes,unclear,printed loincloth/skirt on legs; long braided hair
+T4_humans_002.jpg,,fig-004084,humans,no,no,no,unclear,unclear,holds green bottle; text overlay
+T4_humans_003.jpg,,fig-003757,humans,yes,yes,no,no,unclear,blaster; white robe; small in frame
+T4_humans_004.jpg,,fig-003544,humans,no,no,no,no,unclear,stormtrooper helmet is off and lying beside figure (has_helmet=no on head)
+T4_humans_005.jpg,,fig-003551,humans,yes,no,yes,no,unclear,skiff guard helmet with mouth guard but face visible; holds vibro-ax staff
+T4_humans_006.jpg,,fig-002057,humans,yes,yes,no,no,unclear,staff; face wrap and goggles cover face; wrap/robe
+T4_humans_007.jpg,,fig-003774,humans,yes,no,no,no,unclear,blaster pistol
+T4_jedi_sith_001.jpg,,fig-003949,jedi_sith,yes,no,no,no,unclear,green lightsaber; black robes printed on torso only
+T4_jedi_sith_002.jpg,,fig-003761,jedi_sith,yes,yes,no,unclear,unclear,lightsaber; hood and cape; small in frame
+T4_jedi_sith_003.jpg,,fig-003651,jedi_sith,yes,yes,no,no,unclear,lightsaber; hood and cape; close-up
+T4_jedi_sith_004.jpg,,fig-003843,jedi_sith,yes,no,no,no,unclear,lightsaber; clean white background
+T4_jedi_sith_005.jpg,,fig-003653,jedi_sith,yes,yes,no,unclear,unclear,red lightsaber; dark photo; legs not visible
+T4_jedi_sith_006.jpg,,fig-004052,jedi_sith,yes,yes,no,unclear,unclear,lightsaber; cape
+T4_jedi_sith_007.jpg,,fig-003724,jedi_sith,yes,no,no,unclear,unclear,lightsaber; very dark photo with text
+T4_jedi_sith_008.jpg,,fig-003724,jedi_sith,no,no,no,no,unclear,small in frame; no lightsaber clearly visible
+T4_jedi_sith_009.jpg,,fig-003765,jedi_sith,yes,yes,no,unclear,unclear,lightsaber; close-up of head and robe only
+T4_jedi_sith_010.jpg,,fig-003765,jedi_sith,yes,yes,no,no,unclear,lightsaber; short Yoda legs
+T4_jedi_sith_011.jpg,,fig-003999,jedi_sith,yes,no,no,no,unclear,lightsaber; mechanical legs (molded not printed)
+T4_jedi_sith_012.jpg,,fig-004162,jedi_sith,yes,yes,no,unclear,unclear,purple-blue lightsaber; legs hidden by strawberries
+T4_jedi_sith_013.jpg,,fig-002047,jedi_sith,yes,yes,no,unclear,unclear,curved-hilt red lightsaber; cape; legs not in frame
+T4_jedi_sith_014.jpg,,fig-002047,jedi_sith,yes,yes,no,unclear,unclear,same figure as jedi_sith_013
