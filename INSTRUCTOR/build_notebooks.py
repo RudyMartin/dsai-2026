@@ -1,0 +1,126 @@
+"""Generate every camp notebook from one place, so the shared first cell never drifts.
+
+Usage (CI or instructor tooling): python INSTRUCTOR/build_notebooks.py [out_dir]
+"""
+import json
+import sys
+from pathlib import Path
+
+RELEASE_TAG = "v2026.0"
+REPO_URL = "https://github.com/rudymartin/dsai-2026.git"
+
+
+def run_me_first(load_work: bool) -> str:
+    load = ("from google.colab import files\n"
+            "print('Choose your team_work.zip from last time')\n"
+            "for name in files.upload():\n"
+            "    !python SCRIPTS/camp.py load \"$name\"\n") if load_work else ""
+    return (
+        "# ▶️ Run me first — sets everything up. Only change TEAM.\n"
+        "TEAM = \"red\"  # ✏️ change me: your team name\n"
+        f"TAG = \"{RELEASE_TAG}\"  # camp version, do not change\n"
+        "%cd /content\n"
+        "!rm -rf camp && git clone -q --depth 1 --branch $TAG " + REPO_URL + " camp\n"
+        "%cd /content/camp\n"
+        "!pip -q install -r requirements.txt\n"
+        "import os; os.environ['CAMP_WORK'] = '/content/work'\n"
+        + load +
+        "!python SCRIPTS/camp.py setup --team \"$TEAM\"\n"
+    )
+
+
+SAVE_CELL = (
+    "# 💾 Save your work — downloads team_work.zip. Keep it for next time!\n"
+    "!python SCRIPTS/camp.py save --out /content/team_work.zip\n"
+    "from google.colab import files\n"
+    "files.download('/content/team_work.zip')\n"
+)
+
+PHOTOS_AND_CHECK = [
+    ("markdown", "# Day 1 — Add your photos and check them\n"
+                 "Run the 3 cells in order. Run cell 2 once **per figure**."),
+    ("code", run_me_first(load_work=False)),
+    ("code",
+     "# 📸 Run this step — add photos of ONE figure, then check everything\n"
+     "FIGURE = \"F001\"   # ✏️ change me: a new name for each physical figure\n"
+     "CLASS = \"droids\"  # ✏️ change me: droids, helmets, jedi_sith, aliens or humans\n"
+     "from google.colab import files\n"
+     "uploaded = files.upload()\n"
+     "names = ' '.join(f'\"{n}\"' for n in uploaded)\n"
+     "!python SCRIPTS/camp.py add-photos --figure \"$FIGURE\" --class \"$CLASS\" {names}\n"
+     "!rm -f {names}\n"
+     "!python SCRIPTS/camp.py check\n"),
+    ("code", SAVE_CELL),
+]
+
+PY101_AND_API = [
+    ("markdown", "# Day 1 — Python 101 and your first API\n"
+                 "Run each cell, read what it prints, then try the ✏️ change."),
+    ("code", run_me_first(load_work=False)),
+    ("markdown", "## 1–2. print, variables and types"),
+    ("code", "name = \"Kuiil\"     # str\ncount = 12          # int\nprice = 4.50        # float\n"
+             "is_droid = False    # bool\nprint(name, count, price, is_droid)\n"
+             "# ✏️ change me: set name to your favourite figure and run again\n"),
+    ("markdown", "## 3. Lists"),
+    ("code", "bins = [\"droids\", \"helmets\", \"jedi_sith\", \"aliens\", \"humans\"]\n"
+             "print(bins[0], len(bins))\n# ✏️ change me: print the last bin\n"),
+    ("markdown", "## 4. Dictionaries"),
+    ("code", "prices = {\"sw1244\": 6.0, \"sw0107\": 450.0}\nprint(prices[\"sw1244\"])\n"
+             "prices[\"sw0001\"] = 2.0\nprint(prices)\n"),
+    ("markdown", "## 5–6. if and for"),
+    ("code", "confidence = 0.62\nthreshold = 0.70  # ✏️ change me\n"
+             "for c in [0.95, 0.62, 0.40]:\n    if c < threshold:\n        print(c, \"-> Not sure bin\")\n"
+             "    else:\n        print(c, \"-> sort it\")\n"),
+    ("markdown", "## 7. Functions"),
+    ("code", "def choose_bin(cls, conf, threshold):\n    if conf < threshold:\n        return 6\n"
+             "    return bins.index(cls) + 1\n\nprint(choose_bin(\"aliens\", 0.9, 0.7))\n"),
+    ("markdown", "## 8–9. Files and CSVs"),
+    ("code", "import pandas as pd\nlookup = pd.read_csv(\"LOOKUP/all_sw_minifigs.csv\")\n"
+             "print(len(lookup), \"Star Wars minifigs\")\nlookup.head()\n"),
+    ("markdown", "## Your first API — ask a website for data\n"
+                 "An **API** is a web address that answers with data instead of a page."),
+    ("code", "import requests\n\nurl = \"https://api.openverse.org/v1/images/\"\n"
+             "params = {\"q\": \"lego boba fett\", \"license\": \"cc0,by\", \"page_size\": 5}  # ✏️ change me\n\n"
+             "response = requests.get(url, params=params)\nprint(response.status_code)  # 200 means OK\n\n"
+             "data = response.json()  # the reply becomes a Python dictionary\n"
+             "print(data[\"result_count\"], \"photos found\")\n"
+             "for photo in data[\"results\"]:\n    print(photo[\"title\"], \"|\", photo[\"license\"], \"|\", photo[\"url\"])\n"),
+    ("markdown", "### Exercise: keep only photos whose title contains the figure's name"),
+    ("code", "figure = \"boba fett\"  # ✏️ change me\n"
+             "matches = [p for p in data[\"results\"] if figure in p[\"title\"].lower()]\n"
+             "print(len(matches), \"of\", len(data[\"results\"]), \"titles mention\", figure)\n"),
+]
+
+NOTEBOOKS = {
+    "day1_python101_and_api.ipynb": PY101_AND_API,
+    "day1_photos_and_check.ipynb": PHOTOS_AND_CHECK,
+}
+
+
+def to_ipynb(cells) -> dict:
+    out = []
+    for kind, src in cells:
+        cell = {"cell_type": kind, "metadata": {}, "source": src.splitlines(keepends=True)}
+        if kind == "code":
+            cell.update(execution_count=None, outputs=[])
+        out.append(cell)
+    return {"cells": out, "nbformat": 4, "nbformat_minor": 5,
+            "metadata": {"colab": {"provenance": []},
+                         "kernelspec": {"name": "python3", "display_name": "Python 3"},
+                         "language_info": {"name": "python"}}}
+
+
+def main(out_dir: Path) -> list:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, cells in NOTEBOOKS.items():
+        path = out_dir / name
+        path.write_text(json.dumps(to_ipynb(cells), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        written.append(path)
+    return written
+
+
+if __name__ == "__main__":
+    for p in main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "NOTEBOOKS"):
+        print(p)
