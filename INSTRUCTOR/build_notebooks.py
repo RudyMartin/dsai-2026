@@ -37,9 +37,9 @@ SAVE_CELL = (
 )
 
 PHOTOS_AND_CHECK = [
-    ("markdown", "# Day 1 — Add your photos and check them\n"
-                 "Run the 3 cells in order. Run cell 2 once **per figure**."),
     ("code", run_me_first(load_work=False)),
+    ("markdown", "# Day 1 — Add your photos and check them\n"
+                 "Run the 3 code cells in order. Run the middle one (📸) once **per figure**."),
     ("code",
      "# 📸 Run this step — add photos of ONE figure, then check everything\n"
      "FIGURE = \"F001\"   # ✏️ change me: a new name for each physical figure\n"
@@ -54,9 +54,9 @@ PHOTOS_AND_CHECK = [
 ]
 
 PY101_AND_API = [
+    ("code", run_me_first(load_work=False)),
     ("markdown", "# Day 1 — Python 101 and your first API\n"
                  "Run each cell, read what it prints, then try the ✏️ change."),
-    ("code", run_me_first(load_work=False)),
     ("markdown", "## 1–2. print, variables and types"),
     ("code", "name = \"Kuiil\"     # str\ncount = 12          # int\nprice = 4.50        # float\n"
              "is_droid = False    # bool\nprint(name, count, price, is_droid)\n"
