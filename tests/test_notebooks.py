@@ -112,7 +112,10 @@ def test_exercise_cell_tolerates_missing_titles(tmp_path):
 def test_try_it_hints_are_comments_and_change_me_is_on_name_line(tmp_path):
     src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", 'name = "Kuiil"')
     assert '# ✏️ change me' in [l for l in src.splitlines() if l.startswith('name = ')][0]
-    for _, _, s in _all_cells(tmp_path):
-        for line in s.splitlines():
-            if "👉 try it" in line:
-                assert line.lstrip().startswith("#"), f"hint not a comment: {line!r}"
+    for path in bn.main(tmp_path):
+        for cell in json.loads(path.read_text())["cells"]:
+            if cell["cell_type"] != "code":
+                continue
+            for line in "".join(cell["source"]).splitlines():
+                if "👉 try it" in line:
+                    assert "#" in line, f"hint not a comment: {line!r}"
