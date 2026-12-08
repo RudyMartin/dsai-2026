@@ -133,9 +133,9 @@ Every track ends in one **decisions CSV** with a track-specific column set (Sect
 
 | Day | Theme | Floor goal (every team) | Stretch goal |
 |---|---|---|---|
-| 1 | **Make It See** — collect | Python 101 (Appendix A); API lesson L1; photograph team figures (~15/class); fill `figures.csv`; data checker runs clean | Vary lighting, angle, background on purpose and log it |
+| 1 | **Make It See** — collect | Python 101 (Appendix A); first API lesson; photograph team figures (~15/class); fill `figures.csv`; data checker runs clean | Vary lighting, angle, background on purpose and log it |
 | 2 | **Make It Learn** — train | Train the shared classifier on starter + team photos; read accuracy and confusion matrix | Leakage trap: split-by-photo vs. split-by-figure, explain the gap |
-| 3 | **Make It Decide** — confidence, prices, pick a track | AM: live demo with class + confidence, choose threshold; API lesson L2; start `prices.csv` (with the instructor eBay CSV). PM: choose a strategy track and run its kickoff notebook | eBay test-only photo check (domain shift); retrain on the 3 worst mistakes |
+| 3 | **Make It Decide** — confidence, prices, pick a track | AM: live demo with class + confidence, choose threshold; start `prices.csv` (with the instructor eBay CSV). PM: choose a strategy track and run its kickoff notebook | eBay test-only photo check (domain shift); retrain on the 3 worst mistakes |
 | 4 | **Make It Earn** — sort + build the strategy | AM: every in-person team runs the robot sorter once (virtual teams: virtual sorter). PM: reach the track Floor goal | Track Stretch goal; on-device int8 model on ESP32-S3 (any in-person team) |
 | 5 | **Show Off** — Mystery Lot Challenge | Price book frozen; apply the track strategy to the mystery lot (Lot Scouts: bid on candidate lots); submit decisions CSV; present | Present lift with evidence: "our strategy beat bulk by $__ because __" |
 
@@ -157,19 +157,28 @@ Every track ends in one **decisions CSV** with a track-specific column set (Sect
 
 ---
 
-## 6b. API lessons (students' first APIs)
+## 6b. API lesson (students' first API) — keep it simple
 
-Kept deliberately simple: one call, one JSON reply, one loop.
+One lesson, one API, no keys: one call, one JSON reply, one loop.
 
 | Lesson | When | API | Key? | What students do |
 |---|---|---|---|---|
-| **L1 — Your first API** | Day 1 PM, after Python 101 | Openverse image search (`api.openverse.org/v1/images/`) | no | `requests.get(url, params=...)`, check `status_code`, `response.json()`, loop over results; exercise: keep only photos whose **title contains the figure's name** |
-| **L2 — An API with a key** | Day 3 AM, with prices | Rebrickable minifig lookup | one free key, stored in **Colab Secrets** (never typed into a cell) | look up a figure, read its BrickLink `sw` code and sets; lesson on keeping keys secret |
-| **Instructor: eBay** | before camp | eBay Browse API, using eBay's official [ebay-oauth-python-client](https://github.com/eBay/ebay-oauth-python-client) for the token step | Rudy's keys, run through `r-swarm-auth` | 1–2 listings per sw code; **a listing counts only if its title contains the exact sw code**; links only (no images saved) → `DATA/ebay_sw_links.csv`, which students load as "data collected through an API" for pricing (Tracks 2 and 4) |
+| **Your first API** | Day 1 PM, after Python 101 | Openverse image search (`api.openverse.org/v1/images/`) | no | `requests.get(url, params=...)`, check `status_code`, `response.json()`, loop over results; exercise: keep only photos whose **title contains the figure's name** |
 
-Students never handle eBay's OAuth token flow. The eBay CSV is refreshed before camp and used test-only, consistent with Section 6.
+Everything that needs a key is done by the instructor before camp and handed to students as a CSV:
 
-**Colab without the mess:** notebooks never mount Google Drive. The first cell downloads the camp data (repo zip or release asset) into the Colab session, so every team starts from the same files with one click; teams save their own photos and results by downloading a zip at the end of each day.
+| Instructor tool | API | Output students get |
+|---|---|---|
+| sw-code lookup | Rebrickable (Rudy's key, via `r-swarm-auth`) | `sw_id` filled in `LOOKUP/all_sw_minifigs.csv` |
+| eBay listings | eBay Browse API, token step via eBay's official [ebay-oauth-python-client](https://github.com/eBay/ebay-oauth-python-client) (Rudy's keys, via `r-swarm-auth`) | `DATA/ebay_sw_links.csv`: 1–2 listings per sw code; **a listing counts only if its title contains the exact sw code**; links only, no images saved; used for pricing (Tracks 2 and 4), test-only per Section 6 |
+
+Students never handle API keys, tokens or secrets.
+
+**Colab, kept simple** (2024 experience: Colab confused students):
+- One notebook per day, with the same layout every day.
+- The **first cell is the only setup**: one "Run me first" cell downloads the camp data; no Google Drive mounting, no Secrets panel, no file-upload dialogs.
+- Students only press Run and edit lines marked `# ✏️ change me`.
+- The last cell downloads the team's work as one zip.
 
 ---
 
