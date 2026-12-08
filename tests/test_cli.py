@@ -60,3 +60,21 @@ def test_load_needs_replace_when_work_exists(tmp_path):
     assert "--replace" in r.stdout
     r = camp(work, "load", "--replace", str(zip_path))
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_bad_zip_is_a_friendly_error(tmp_path):
+    work = tmp_path / "work"
+    bad = tmp_path / "team_work.zip"
+    bad.write_text("this is not a zip")
+    r = camp(work, "load", str(bad))
+    assert r.returncode == 1
+    assert "not a team_work.zip" in r.stdout
+    assert "Traceback" not in r.stderr
+
+
+def test_bad_team_name_is_a_friendly_error(tmp_path):
+    work = tmp_path / "work"
+    r = camp(work, "setup", "--team", "red team")
+    assert r.returncode == 1
+    assert "team name can only use" in r.stdout
+    assert not (work / "team.txt").exists()
