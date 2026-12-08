@@ -66,7 +66,7 @@ def check(ws: Workspace) -> CheckReport:
             with Image.open(path) as img:
                 orientation = img.getexif().get(0x0112)   # read before verify(), which ends the image
                 img.verify()
-        except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        except Exception:   # malformed EXIF/image files can raise almost anything; never crash camp check
             report.problems.append(f"{where}: photo cannot be opened: {r['photo']}")
             continue
         if orientation not in (None, 1):

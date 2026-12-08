@@ -75,7 +75,10 @@ def test_sideways_photo_is_reported_and_left_out_of_the_split(tmp_path):
     make_image(ws.class_dir("droids") / "fine.jpg")
     write_figures(ws.figures_csv, [row("photos/droids/sideways.jpg"),
                                    row("photos/droids/fine.jpg", "F2")])
-    problems = "\n".join(check(ws).problems)
+    report = check(ws)
+    problems = "\n".join(report.problems)
+    assert report.photos_per_class["droids"] == 1     # only fine.jpg counts
+    assert report.figures_per_class["droids"] == 1    # F1 (sideways) is excluded, F2 remains
     assert "stored sideways" in problems
     assert "photos/droids/sideways.jpg" in problems
     with (ws.results_dir / "split.csv").open() as f:
@@ -99,8 +102,10 @@ def test_hidden_files_are_not_reported_as_strays(tmp_path):
     make_image(ws.class_dir("droids") / "a.jpg")
     (ws.class_dir("droids") / ".DS_Store").write_bytes(b"x")
     (ws.class_dir("droids") / "Thumbs.db").write_bytes(b"x")
+    make_image(ws.class_dir("droids") / "stray.jpg")   # positive control: a real unlisted photo IS reported
     write_figures(ws.figures_csv, [row("photos/droids/a.jpg")])
     problems = "\n".join(check(ws).problems)
+    assert "not in figures.csv: photos/droids/stray.jpg" in problems
     assert ".DS_Store" not in problems
     assert "Thumbs.db" not in problems
 
@@ -121,3 +126,5 @@ def test_split_has_pinned_size_and_ignores_input_order():
     split = assign_split({"droids": figs})
     assert list(split.values()).count("test") == 4
     assert assign_split({"droids": list(reversed(figs))}) == split
+    # golden set comes from sha1 ranking and must never change: changing it silently moves figures between train and test
+    assert {f for f, s in split.items() if s == "test"} == {"F0", "F8", "F17", "F19"}
