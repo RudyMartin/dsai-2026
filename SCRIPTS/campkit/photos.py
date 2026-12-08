@@ -33,7 +33,7 @@ def _load_upright_rgb(path: Path) -> Image.Image:
         return img.convert("RGB")
 
 
-def _clean_name(value: str, what: str) -> str:
+def clean_name(value: str, what: str) -> str:
     value = value.strip()
     if not NAME_PATTERN.match(value):
         raise ValueError(f"{what} can only use letters, numbers, - and _ (got {value!r})")
@@ -44,8 +44,8 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
                team: str, source: str = "team") -> AddResult:
     """Names may only use letters, numbers, - and _ so a photo can never be
     saved outside photos/<class>/. Bad names are rejected before anything is written."""
-    figure_id = _clean_name(figure_id, "figure name (figure_id)")
-    team = _clean_name(team, "team name")
+    figure_id = clean_name(figure_id, "figure name (figure_id)")
+    team = clean_name(team, "team name")
     dest = ws.ensure().class_dir(cls)          # raises ValueError for an unknown class
     taken = {r["photo"] for r in read_figures(ws.figures_csv)}
     result, rows, n = AddResult(), [], 1

@@ -5,13 +5,16 @@
     python SCRIPTS/camp.py add-photos --figure F017 --class droids photo1.jpg photo2.jpg
     python SCRIPTS/camp.py check
     python SCRIPTS/camp.py save --out team_work.zip
-    python SCRIPTS/camp.py load team_work.zip
+    python SCRIPTS/camp.py load [--replace] team_work.zip
 
-Your work lives in one folder (default ./work, or set CAMP_WORK).
+Your work lives in one folder (default ./work; choose another with --work DIR
+before the command, or set CAMP_WORK).
+Next session: load your team_work.zip first, then setup.
 """
 import argparse
 import os
 import sys
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -89,7 +92,10 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     try:
         return a.run(Workspace(Path(a.work)), a)
-    except (ValueError, FileNotFoundError) as e:
+    except zipfile.BadZipFile:
+        print("Problem: that file is not a team_work.zip (choose the zip you saved last time)")
+        return 1
+    except (ValueError, OSError) as e:
         print(f"Problem: {e}")
         return 1
 

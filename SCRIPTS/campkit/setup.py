@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .figures import append_figures, read_figures
 from .paths import Workspace
+from .photos import clean_name
 
 
 def version_mismatches(requirements: Path) -> list[str]:
@@ -26,19 +27,26 @@ def version_mismatches(requirements: Path) -> list[str]:
 
 
 def setup(ws: Workspace, repo_root: Path, team: str) -> list[str]:
+    team = clean_name(team, "team name")
     ws.ensure()
-    ws.team_file.write_text(team.strip() + "\n")
+    ws.team_file.write_text(team + "\n")
     starter_dir = repo_root / "DATA" / "starter"
     have = {r["photo"] for r in read_figures(ws.figures_csv)}
-    new = []
+    new, restored = [], 0
     for r in read_figures(starter_dir / "figures.csv"):
         rel = f"photos/{r['class']}/starter_{Path(r['photo']).name}"
-        if rel in have:
-            continue
-        shutil.copy2(starter_dir / r["photo"], ws.root / rel)
-        new.append({**r, "photo": rel, "source": "starter", "team": ""})
+        target = ws.root / rel
+        if not target.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(starter_dir / r["photo"], target)
+            if rel in have:
+                restored += 1
+        if rel not in have:
+            new.append({**r, "photo": rel, "source": "starter", "team": ""})
     append_figures(ws.figures_csv, new)
-    messages = [f"Team: {team.strip()}", f"Starter photos added: {len(new)}"]
+    messages = [f"Team: {team}", f"Starter photos added: {len(new)}"]
+    if restored:
+        messages.append(f"Starter photos restored: {restored}")
     req = repo_root / "requirements.txt"
     if req.exists():
         mismatches = version_mismatches(req)
