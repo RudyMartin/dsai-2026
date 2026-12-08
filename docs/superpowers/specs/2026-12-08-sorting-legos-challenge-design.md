@@ -1,6 +1,6 @@
 # dsai_2026 — Sorting LEGOs Challenge: Design
 
-**Status:** design approved in conversation 2026-12-08 (rev 2: strategy tracks); awaiting review of this written spec.
+**Status:** design approved in conversation 2026-12-08 (rev 3: common reproducible environment — Colab running pinned scripts + instructor sorter stations); awaiting review of this written spec.
 **Owner:** Rudy Martin
 **Lineage:** dsai-2024 (MobileNetV2 transfer learning, rock-paper-scissors), dsai-2025 (YOLOv8 block detector, ESP32 camera, robot arm/conveyor), dsai-2025-revised (5-day "zero failure points" camp structure).
 
@@ -16,7 +16,7 @@ Every team builds the same **shared core** (Days 1–3): collect and label photo
 
 **Modes (hybrid):**
 - **In-person mode:** ESP32 camera + servo/conveyor sorter; the laptop does the prediction.
-- **Virtual mode:** same notebooks, own phone photos, on-screen "virtual sorter".
+- **Virtual mode:** same Colab notebooks, own phone photos, on-screen "virtual sorter" (`camp sort --virtual`).
 - Both modes play the same tracks (with the fit noted in Section 3) and the same Day 5 challenge.
 
 ---
@@ -74,7 +74,7 @@ Each track is one way to maximize return, centred on one ML/vision skill. Diffic
 | Track | Floor goal | Stretch goal |
 |---|---|---|
 | 1. Bin Builders | Per-class precision/recall report; threshold chosen; mystery lot sorted into bins (robot or virtual sorter) | Reliability diagram (calibration); a separate threshold per class |
-| 2. Gem Hunters | Run the prepared embedding notebook: top-1 match + distance for each figure; choose a distance cutoff for "gem / not a gem" | Plot gem vs. non-gem distances (open-set trade-off); add augmented reference photos and measure the change |
+| 2. Gem Hunters | Run `camp track T2`: top-1 match + distance for each figure; choose a distance cutoff for "gem / not a gem" | Plot gem vs. non-gem distances (open-set trade-off); add augmented reference photos and measure the change |
 | 3. Lot Scouts | Run the instructor-trained figure detector on pile photos; compare counts to true counts; estimate each lot's value (count × median price per class); apply a bid rule | Fine-tune the detector on extra labeled piles; analyse counting errors; add a risk margin to the bid |
 | 4. Value Predictors | Linear regression of price on class + year; report mean absolute error (MAE) | Add image embeddings and visual attributes; compare MAE; show which features matter |
 
@@ -108,22 +108,41 @@ photos ─► labeled class folders + figures.csv ─► Colab: MobileNetV2 tran
                                                decisions CSV ─► scorer (price book) ─► lift + leaderboard
 ```
 
-**Units (each testable on its own):**
+**One common, reproducible environment (student machines are not relied on):**
 
-| Unit | Input | Output | Depends on |
-|---|---|---|---|
-| Data checker (nb 1) | class folders + `figures.csv` | counts per class, problems found, by-figure train/test split | nothing |
-| Trainer (nb 2) | split | model file, accuracy, confusion matrix | Keras in Colab |
-| Threshold tool (nb 3) | model + test split | coverage vs. accuracy for thresholds 0.5–0.95 | trainer |
-| Predictor (`SORTER/laptop/predict.py`) | image + model + threshold | `(class, confidence, bin)` | model |
-| Camera source | ESP32-cam stream, webcam, or image folder | frames | nothing |
-| Bin sender + ESP32 sorter | bin number over HTTP | servo moves to bin | 2025 servo code |
-| Virtual sorter | stream of predictions | on-screen bins, counts | predictor |
-| Track 1 notebook | model + test split | per-class precision/recall, calibration, thresholds | trainer |
-| Track 2 notebook | model + gem references | embeddings, nearest gem + distance, cutoff | trainer |
-| Track 3 notebook | pile photos + detector + classifier | boxes, counts, lot value estimate, bid | instructor detector, trainer |
-| Track 4 notebook | model features + `prices.csv` | price model, MAE, listing prices | trainer |
-| Scorer (nb 5) | decisions CSV + price book + answer key | revenue, lift over baseline, leaderboard row | nothing |
+| Where | Who uses it | What runs there |
+|---|---|---|
+| **Colab** (any browser, Google account only) | students | every student step, as a pinned script: data check, training (free GPU), threshold, prices, track analysis, scoring, charts |
+| **Sorter station** (one camp laptop or Pi per robot, set up by the instructor) | instructor sets up; students only use it | live camera demo and sorting, because it must reach the ESP32 on the local network |
+
+- **Pinned:** the first cell of every notebook fetches the camp repo at a fixed release tag and installs `requirements.txt` with exact versions. Every team, every day, gets the same code and packages. The sorter stations are built from the same tag.
+- **Students install nothing** and change no settings. Their own laptops, tablets or Chromebooks only run a browser.
+
+**Notebook shape (every notebook, every day — 3 cells):**
+1. **Run me first** — fetch repo at the tag, install pinned packages, load the team's work zip (one upload; skipped on Day 1).
+2. **Run this step** — one `camp` command, e.g. `!python camp.py check`. Lines students may change are marked `# ✏️ change me`.
+3. **See the result** — the table or chart for that step, then a button-free download of the updated team work zip (`team_work.zip`).
+
+No Google Drive mounting, no Secrets panel, no menu settings. The team's work travels as one zip: downloaded at the end of each session, uploaded by cell 1 next time; instructors keep a copy of each team's zip at the end of every day.
+
+**The `camp` commands** (one Python program, `SCRIPTS/camp.py`, readable and commented; students run it, advanced teams read and change it; each command testable on its own):
+
+| Command | Runs in | Input | Output | Depends on |
+|---|---|---|---|---|
+| `camp setup` | Colab cell 1 | — | camp data + lookup in place, environment version check | nothing |
+| `camp add-photos` | Colab | photos uploaded from phones / ESP32-cam (one zip or multi-select) | photos filed into class folders, rows added to `figures.csv` | setup |
+| `camp check` | Colab | class folders + `figures.csv` | counts per class, problems found, by-figure train/test split | setup |
+| `camp train` | Colab (GPU) | split | model file, accuracy, confusion matrix | check |
+| `camp threshold` | Colab | model + test split | coverage vs. accuracy for thresholds 0.5–0.95; chosen threshold saved | train |
+| `camp export` | Colab | model + threshold | `model_for_station.zip` (handed to the instructor) | threshold |
+| `camp live` | sorter station | camera (ESP32-cam, webcam, or image folder) | live class + confidence on screen | station has the team's model |
+| `camp sort` / `--virtual` | sorter station / Colab | camera or photo folder + model + threshold | bins → ESP32 servo over HTTP, or on-screen virtual sorter; log of every decision | export |
+| `camp prices` | Colab | team-collected prices + instructor eBay CSV | `prices.csv` cleaned, medians per figure | setup |
+| `camp track T1`…`T4` | Colab | model + track data (gem references, pile photos, prices) | the track's analysis + `decisions.csv` | train (T3 also uses the instructor detector) |
+| `camp score` | Colab | `decisions.csv` + price book + answer key | revenue, lift over baseline, leaderboard row | nothing |
+| `camp charts` | Colab | team work | photos per class, accuracy curve, confusion matrix, threshold curve, track charts | any of the above |
+| `camp leaderboard` | instructor | all teams' score rows | leaderboard table + chart | score |
+
 
 Every track ends in one **decisions CSV** with a track-specific column set (Section 7), so a single scorer handles all four tracks and both modes.
 
@@ -135,7 +154,7 @@ Every track ends in one **decisions CSV** with a track-specific column set (Sect
 |---|---|---|---|
 | 1 | **Make It See** — collect | Python 101 (Appendix A); first API lesson; photograph team figures (~15/class); fill `figures.csv`; data checker runs clean | Vary lighting, angle, background on purpose and log it |
 | 2 | **Make It Learn** — train | Train the shared classifier on starter + team photos; read accuracy and confusion matrix | Leakage trap: split-by-photo vs. split-by-figure, explain the gap |
-| 3 | **Make It Decide** — confidence, prices, pick a track | AM: live demo with class + confidence, choose threshold; start `prices.csv` (with the instructor eBay CSV). PM: choose a strategy track and run its kickoff notebook | eBay test-only photo check (domain shift); retrain on the 3 worst mistakes |
+| 3 | **Make It Decide** — confidence, prices, pick a track | AM: live demo with class + confidence, choose threshold; start `prices.csv` (with the instructor eBay CSV). PM: choose a strategy track and run `camp track` for it once on the example data | eBay test-only photo check (domain shift); retrain on the 3 worst mistakes |
 | 4 | **Make It Earn** — sort + build the strategy | AM: every in-person team runs the robot sorter once (virtual teams: virtual sorter). PM: reach the track Floor goal | Track Stretch goal; on-device int8 model on ESP32-S3 (any in-person team) |
 | 5 | **Show Off** — Mystery Lot Challenge | Price book frozen; apply the track strategy to the mystery lot (Lot Scouts: bid on candidate lots); submit decisions CSV; present | Present lift with evidence: "our strategy beat bulk by $__ because __" |
 
@@ -143,7 +162,7 @@ Every track ends in one **decisions CSV** with a track-specific column set (Sect
 - Day 1: the starter set alone is enough to continue.
 - Day 2: a pre-trained instructor model is available to any team whose training fails.
 - Day 3: the predictor can read an image folder if the camera fails; a team that cannot choose is placed in Track 1.
-- Day 4: an in-person team whose hardware fails switches to the virtual sorter (one setting); each track notebook ships with a working example run.
+- Day 4: an in-person team whose hardware fails switches to the virtual sorter (one setting); each track command ships with a working example run.
 - Day 5: the scorer only needs a decisions CSV, so a team can submit even if live sorting fails.
 
 ---
@@ -174,11 +193,7 @@ Everything that needs a key is done by the instructor before camp and handed to 
 
 Students never handle API keys, tokens or secrets.
 
-**Colab, kept simple** (2024 experience: Colab confused students):
-- One notebook per day, with the same layout every day.
-- The **first cell is the only setup**: one "Run me first" cell downloads the camp data; no Google Drive mounting, no Secrets panel, no file-upload dialogs.
-- Students only press Run and edit lines marked `# ✏️ change me`.
-- The last cell downloads the team's work as one zip.
+**Colab, kept simple** (2024 experience: Colab confused students): see Section 4, *One common, reproducible environment* — 3-cell notebooks running pinned scripts, no Drive, no Secrets, students edit only `# ✏️ change me` lines.
 
 ---
 
@@ -191,7 +206,7 @@ Students never handle API keys, tokens or secrets.
 | 3. Lot Scouts | `lot_id, buy (yes/no), bid` |
 | 4. Value Predictors | `figure_slot, listing_price` |
 
-- In-person teams record what their physical sorter did per figure slot; virtual teams submit from their notebook or the virtual sorter's log.
+- In-person teams record what their physical sorter did per figure slot; virtual teams submit from `camp track` or the virtual sorter's log.
 - The instructor runs the scorer against the answer key and price book and posts the leaderboard (shared sheet or slide). No web service is built.
 
 ---
@@ -207,22 +222,23 @@ dsai-2026/
 │   ├── gems/                  # gem reference photos + gems.csv
 │   ├── piles/                 # candidate-lot pile photos + YOLO labels
 │   ├── figures.csv  kit_lots.csv  prices.csv  ebay_test_urls.csv  disputes.csv
-├── NOTEBOOKS/
-│   ├── 0_python_101.ipynb
-│   ├── 1_collect_and_check.ipynb
-│   ├── 2_train_mobilenetv2.ipynb
-│   ├── 3_confidence_threshold.ipynb
-│   ├── 4_stretch_int8_export.ipynb
-│   ├── 5_score_challenge.ipynb
-│   └── tracks/
-│       ├── T1_bin_builders.ipynb
-│       ├── T2_gem_hunters.ipynb
-│       ├── T3_lot_scouts.ipynb
-│       └── T4_value_predictors.ipynb
-├── SORTER/
-│   ├── laptop/                # predict.py, send_bin.py, virtual_sorter.py, config
+├── SCRIPTS/
+│   ├── camp.py                # the one program: every `camp <command>` in Section 4
+│   └── camp/                  # its parts: data, train, predict, sort, tracks/, score, charts
+├── requirements.txt           # exact pinned versions (Colab + sorter stations)
+├── NOTEBOOKS/                 # thin 3-cell Colab notebooks, one per session; all logic is in SCRIPTS
+│   ├── day1_python101_and_api.ipynb
+│   ├── day1_photos_and_check.ipynb
+│   ├── day2_train.ipynb
+│   ├── day3_threshold_and_prices.ipynb
+│   ├── day3_pick_track.ipynb
+│   ├── day4_track.ipynb
+│   └── day5_challenge.ipynb
+├── STATION/                   # instructor-managed sorter station
+│   ├── setup.sh               # builds the station from the same release tag + requirements.txt
 │   └── esp32/                 # bin-number HTTP endpoint → servo (from 2025 code)
-├── LOOKUP/sw_minifigs_200.csv
+├── INSTRUCTOR/                # keyed tools run before camp via r-swarm-auth: Rebrickable sw codes, eBay listings
+├── LOOKUP/                    # minifig database (all_sw_minifigs.csv and sources)
 ├── APPENDIX/learning_python_101.md
 └── docs/superpowers/specs/    # this file
 ```
@@ -234,12 +250,13 @@ The mystery-lot photos, answer key and Day 5 price book stay out of the repo unt
 ## 9. Testing
 
 - **Data checker:** a deliberately broken sample (missing label, figure on both sides of the split, rotated image) reports each problem.
-- **Trainer:** smoke test on the starter set finishes on Colab free tier in under 10 minutes and beats chance (20%).
+- **Trainer:** `camp train` on the starter set finishes on the Colab free GPU in under 10 minutes and beats chance (20%).
 - **Predictor:** fixed images return the expected class; a blank image returns *Not sure*.
 - **Bin sender + ESP32:** bin numbers 1–6 each move the servo to the right position (bench test).
-- **Track notebooks:** each runs end to end on its shipped example data and writes a valid decisions CSV.
+- **Track commands:** each `camp track` runs end to end on its shipped example data and writes a valid decisions CSV.
 - **Detector (Track 3):** counts on the labeled pile photos are within ±1 of the true count on at least 3 of 4 piles.
 - **Scorer:** hand-computed examples for each track's revenue rule and the baseline match the scorer exactly.
+- **Reproducible environment:** a fresh Colab session from the release tag gives the same package versions and the same `camp check` / `camp score` output on the example data as the sorter station; a notebook whose cell 1 is run twice, or after a runtime restart, still works.
 - **Dry run:** one full Day 1–5 pass per track by an instructor (Claude for the software parts) before camp.
 
 ---
@@ -253,16 +270,17 @@ The mystery-lot photos, answer key and Day 5 price book stay out of the repo unt
 5. Confirm the eBay test-only image-link use is acceptable, or choose the "messy photos" alternative.
 6. Bench-test the 2025 servo/conveyor kit.
 7. Decide virtual-mode registration and how remote teams get figures (own figures vs. mailed kits).
+8. Build the sorter stations from the release tag with `STATION/setup.sh`, and freeze the release tag before camp (no code changes during camp except fixes released as a new tag).
 
 ---
 
 ## Appendix A — Learning Python 101
 
-This is a **Python camp**. The appendix (`APPENDIX/learning_python_101.md` + `NOTEBOOKS/0_python_101.ipynb`) teaches exactly the Python the camp uses, each idea tied to a LEGO example. Target: 60–90 minutes on Day 1 morning, then used as reference.
+This is a **Python camp**. The appendix (`APPENDIX/learning_python_101.md` + the Python 101 cells in `NOTEBOOKS/day1_python101_and_api.ipynb`) teaches exactly the Python the camp uses, each idea tied to a LEGO example. Target: 60–90 minutes on Day 1 morning, then used as reference.
 
 | # | Topic | LEGO example | Used in |
 |---|---|---|---|
-| 1 | Running a cell; `print`; comments | `print("Hello, droid")` | all notebooks |
+| 1 | Running a cell; `print`; comments | `print("Hello, droid")` | all notebooks; reading `camp.py` |
 | 2 | Variables and types (`int`, `float`, `str`, `bool`) | `count = 12`, `price = 4.50`, `name = "Kuiil"` | all |
 | 3 | Lists and indexing | `bins = ["droids", "helmets", ...]`; `bins[0]` | classes |
 | 4 | Dictionaries | `prices = {"sw1244": 6.0}` | lookup, prices, price book |
@@ -276,4 +294,4 @@ This is a **Python camp**. The appendix (`APPENDIX/learning_python_101.md` + `NO
 | 12 | Using a library: Keras `model.predict` | predict one image, read the probabilities | predictor |
 | 13 | Reading errors (tracebacks) | the three most common camp errors and their fixes | all |
 
-Each topic has one worked example, one "change it" exercise and one check-yourself question. The notebook uses only the standard library, pandas, NumPy, matplotlib and Keras (plus Ultralytics in Track 3), the same set the camp notebooks use.
+Each topic has one worked example, one "change it" exercise and one check-yourself question. The lesson uses only the standard library, requests, pandas, NumPy, matplotlib and Keras (plus Ultralytics in Track 3), the same set the camp notebooks use.
