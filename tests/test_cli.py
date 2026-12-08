@@ -1,0 +1,62 @@
+import subprocess
+import sys
+from pathlib import Path
+
+from conftest import make_image
+
+CAMP = Path(__file__).resolve().parent.parent / "SCRIPTS" / "camp.py"
+
+
+def camp(work, *args):
+    return subprocess.run([sys.executable, str(CAMP), "--work", str(work), *args],
+                          capture_output=True, text=True)
+
+
+def add_all(work, tmp_path):
+    for cls, figs in {"droids": ["F1", "F2"], "helmets": ["H1", "H2"], "jedi_sith": ["J1", "J2"],
+                      "aliens": ["A1", "A2"], "humans": ["U1", "U2"]}.items():
+        for fid in figs:
+            img = make_image(tmp_path / "in" / f"{fid}.jpg")
+            r = camp(work, "add-photos", "--figure", fid, "--class", cls, str(img))
+            assert r.returncode == 0, r.stderr
+
+
+def test_full_day1_flow(tmp_path):
+    work = tmp_path / "work"
+    assert camp(work, "setup", "--team", "red").returncode == 0
+    add_all(work, tmp_path)
+    r = camp(work, "check")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Ready to train" in r.stdout
+    r = camp(work, "save", "--out", str(tmp_path / "team_work.zip"))
+    assert r.returncode == 0 and (tmp_path / "team_work.zip").is_file()
+
+
+def test_check_problems_give_exit_code_1(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    r = camp(work, "check")
+    assert r.returncode == 1
+    assert "fewer than 2 figures" in r.stdout
+
+
+def test_bad_class_is_a_friendly_error(tmp_path):
+    work = tmp_path / "work"
+    img = make_image(tmp_path / "a.jpg")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "wookiees", str(img))
+    assert r.returncode == 1
+    assert "use one of: droids" in r.stdout
+    assert "Traceback" not in r.stderr
+
+
+def test_load_needs_replace_when_work_exists(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    zip_path = tmp_path / "team_work.zip"
+    assert camp(work, "save", "--out", str(zip_path)).returncode == 0
+    r = camp(work, "load", str(zip_path))
+    assert r.returncode == 1
+    assert "--replace" in r.stdout
+    r = camp(work, "load", "--replace", str(zip_path))
+    assert r.returncode == 0, r.stdout + r.stderr
