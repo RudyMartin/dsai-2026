@@ -29,3 +29,49 @@ def test_three_cell_shape_for_step_notebooks(tmp_path):
     code = [c for c in nb["cells"] if c["cell_type"] == "code"]
     assert len(code) == 3
     assert "# ✏️ change me" in "".join(code[1]["source"])
+
+
+def _all_cells(tmp_path):
+    for path in bn.main(tmp_path):
+        nb = json.loads(path.read_text())
+        for cell in nb["cells"]:
+            yield path.name, nb, "".join(cell["source"])
+
+
+def test_no_drive_or_userdata_in_any_cell(tmp_path):
+    banned = ["drive.mount", "google.colab import drive", "userdata", "google.colab import userdata"]
+    for name, _, src in _all_cells(tmp_path):
+        for word in banned:
+            assert word not in src, f"{name} contains {word}"
+
+
+def test_change_me_markers_sit_on_editable_code_lines(tmp_path):
+    for name, _, src in _all_cells(tmp_path):
+        for line in src.splitlines():
+            if "✏️ change me" in line:
+                assert line.split("#")[0].strip(), f"{name}: marker on a comment-only line: {line!r}"
+
+
+def test_photos_step_cell_uploads_outside_the_repo(tmp_path):
+    bn.main(tmp_path)
+    nb = json.loads((tmp_path / "day1_photos_and_check.ipynb").read_text())
+    code = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    step = "".join(code[1]["source"])
+    assert "/content/uploads/" in step
+    assert "rm -f {names}" in step
+    for line in step.splitlines():
+        if "rm " in line:
+            assert line.strip() == "!rm -f {names}", f"unexpected rm: {line!r}"
+
+
+def test_notebook_format_is_4_4(tmp_path):
+    for path in bn.main(tmp_path):
+        nb = json.loads(path.read_text())
+        assert nb["nbformat"] == 4
+        assert nb["nbformat_minor"] == 4
+
+
+def test_api_lesson_checks_the_status_code(tmp_path):
+    bn.main(tmp_path)
+    nb = json.loads((tmp_path / "day1_python101_and_api.ipynb").read_text())
+    assert any("status_code != 200" in "".join(c["source"]) for c in nb["cells"])
