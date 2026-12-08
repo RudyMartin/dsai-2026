@@ -59,3 +59,28 @@ def test_bad_class_or_empty_figure_id_is_rejected(tmp_path):
         add_photos(ws, [a], "F001", "wookiees", "red")
     with pytest.raises(ValueError, match="figure_id"):
         add_photos(ws, [a], "  ", "droids", "red")
+
+
+@pytest.mark.parametrize("bad", ["F/1", "../x", "F 1", "", "  "])
+def test_unsafe_figure_names_are_rejected_and_nothing_is_written(tmp_path, bad):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    with pytest.raises(ValueError, match="letters, numbers"):
+        add_photos(ws, [a], bad, "droids", "red")
+    assert not ws.root.exists()
+
+
+@pytest.mark.parametrize("bad", ["red/blue", "..", ""])
+def test_unsafe_team_names_are_rejected(tmp_path, bad):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    with pytest.raises(ValueError, match="team name"):
+        add_photos(ws, [a], "F001", "droids", bad)
+    assert not ws.root.exists()
+
+
+def test_names_are_trimmed(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    res = add_photos(ws, [a], " F-01_b ", "droids", " red ")
+    assert res.added == ["photos/droids/red_F-01_b_001.jpg"]
