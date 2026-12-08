@@ -21,7 +21,7 @@
 - Every notebook's first cell clones the repo **at a fixed release tag** and installs `requirements.txt` with **exact** versions (`==`).
 - Python dependencies for students: standard library, requests, pandas, NumPy, matplotlib, Pillow (Keras arrives in Plan 2).
 - **Tests do not run on Rudy's Mac** (standing rule: never execute Python on this machine). They run in GitHub Actions. "Run the test" in each task means: commit, push the task branch, and read the CI result (`gh run watch`, `gh run view --log-failed`). Never run `python`/`pytest` locally.
-- Commits: author "Rudy Martin" (set in the repo's local git config); message ending with the `Co-Authored-By` line. Work on branch `plan1-foundation`; merge by PR.
+- Commits: author "Rudy Martin" (set in the repo's local git config); no AI attribution in commit messages or PR bodies (no Co-Authored-By, no "Generated with"). Work on branch `plan1-foundation`; merge by PR.
 
 **Prerequisite (Rudy's decision, before Task 1):** the repo must exist on GitHub for CI, and must be **public** (or the release zip public) for Colab to clone it without credentials. Until then, tasks can be written but not tested.
 
@@ -218,9 +218,7 @@ class Workspace:
 
 ```bash
 git add SCRIPTS
-git commit -m "feat: workspace layout and pinned requirements
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: workspace layout and pinned requirements"
 git push && gh run watch --exit-status
 ```
 Expected: PASS (3 tests).
@@ -332,9 +330,7 @@ def append_figures(path: Path, rows: list[dict]) -> None:
 
 ```bash
 git add SCRIPTS/campkit/figures.py
-git commit -m "feat: figures.csv read/write/append
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: figures.csv read/write/append"
 git push && gh run watch --exit-status
 ```
 Expected: PASS.
@@ -499,9 +495,7 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
 
 ```bash
 git add SCRIPTS/campkit/photos.py
-git commit -m "feat: add photos (upright RGB jpg, safe numbering)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: add photos (upright RGB jpg, safe numbering)"
 git push && gh run watch --exit-status
 ```
 Expected: PASS.
@@ -702,9 +696,7 @@ def check(ws: Workspace) -> CheckReport:
 
 ```bash
 git add SCRIPTS/campkit/check.py
-git commit -m "feat: camp check with by-figure split
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: camp check with by-figure split"
 git push && gh run watch --exit-status
 ```
 Expected: PASS.
@@ -812,9 +804,7 @@ def load_work(ws: Workspace, zip_path: Path) -> int:
 
 ```bash
 git add SCRIPTS/campkit/workzip.py
-git commit -m "feat: save and load team work as one zip
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: save and load team work as one zip"
 git push && gh run watch --exit-status
 ```
 Expected: PASS.
@@ -1085,9 +1075,7 @@ if __name__ == "__main__":
 
 ```bash
 git add SCRIPTS/campkit/setup.py SCRIPTS/camp.py
-git commit -m "feat: camp setup and command-line front end
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: camp setup and command-line front end"
 git push && gh run watch --exit-status
 ```
 Expected: PASS (all tests).
@@ -1295,16 +1283,12 @@ Append to `.github/workflows/tests.yml` under `steps:` (before `pytest`):
 ```
 ```bash
 git add INSTRUCTOR/build_notebooks.py .github/workflows/tests.yml
-git commit -m "feat: notebook builder
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: notebook builder"
 git push && gh run watch --exit-status || true
 RUN=$(gh run list --branch plan1-foundation --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run download "$RUN" -n notebooks -D NOTEBOOKS
 git add NOTEBOOKS
-git commit -m "feat: Day 1 notebooks (generated)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: Day 1 notebooks (generated)"
 git push && gh run watch --exit-status
 ```
 Expected: the first run fails only `test_committed_notebooks_match_the_builder` (notebooks not committed yet); after committing the downloaded notebooks, PASS.
@@ -1373,9 +1357,7 @@ Show Rudy the table (photo, class, figure_id, doubtful ones from `disputes.csv`)
 
 ```bash
 git add DATA/starter DATA/disputes.csv
-git commit -m "data: starter set (labelled, reviewed)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "data: starter set (labelled, reviewed)"
 git push && gh run watch --exit-status
 ```
 Expected: PASS.

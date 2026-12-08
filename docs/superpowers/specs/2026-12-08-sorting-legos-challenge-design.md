@@ -40,7 +40,7 @@ Five figure-type classes plus a reject bin:
 
 | Set | Contents | Who makes it | In repo? |
 |---|---|---|---|
-| Starter set | Rudy's 58 photos (`sw_001`–`sw_066`), relabeled into the 5 classes | Rudy (Claude first pass, Rudy corrects) | yes |
+| Starter set | Rudy's 58 photos (`sw_001`–`sw_066`), relabeled into the 5 classes | Rudy (first-pass labels, Rudy corrects) | yes |
 | Team photos | ~15 photos per class per team, phone + ESP32-cam | students, Day 1 | team's own copy only |
 | Gem references | 1–3 photos each of ~15–20 high-value kit figures, with `sw_id` | Rudy | yes |
 | Pile photos | 3–4 candidate lots photographed as piles, figures boxed (YOLO labels), each with an asking price and a reserve (minimum bid) in `DATA/piles/lots.csv` | Rudy | yes (except the mystery lot) |
@@ -257,7 +257,7 @@ The mystery-lot photos, answer key and Day 5 price book stay out of the repo unt
 - **Detector (Track 3):** counts on the labeled pile photos are within ±1 of the true count on at least 3 of 4 piles.
 - **Scorer:** hand-computed examples for each track's revenue rule and the baseline match the scorer exactly.
 - **Reproducible environment:** a fresh Colab session from the release tag gives the same package versions and the same `camp check` / `camp score` output on the example data as the sorter station; a notebook whose cell 1 is run twice, or after a runtime restart, still works.
-- **Dry run:** one full Day 1–5 pass per track by an instructor (Claude for the software parts) before camp.
+- **Dry run:** one full Day 1–5 pass per track by an instructor before camp.
 
 ---
 
@@ -265,7 +265,7 @@ The mystery-lot photos, answer key and Day 5 price book stay out of the repo unt
 
 1. Correct the first-pass class labels on the 58 starter photos.
 2. Buy 2–3 eBay lots; fill `kit_lots.csv`; keep one sealed; photograph it for virtual mode (release Day 5).
-3. Photograph 3–4 lots as piles for Lot Scouts (Claude can draft the box labels for correction).
+3. Photograph 3–4 lots as piles for Lot Scouts (box labels can be drafted for Rudy to correct).
 4. Photograph ~15–20 high-value figures as gem references and seed their prices.
 5. Confirm the eBay test-only image-link use is acceptable, or choose the "messy photos" alternative.
 6. Bench-test the 2025 servo/conveyor kit.
