@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 from PIL import Image
@@ -40,7 +42,7 @@ def test_load_arrays_by_figure(tmp_path):
     assert x_tr.shape[1:] == (32, 32, 3) and len(x_tr) == len(y_tr) == len(p_tr)
     assert len(x_tr) + len(x_te) == 20
     assert set(y_te.tolist()) == set(range(5))               # every class has a test figure
-    fig = lambda p: p.split("_")[1]
+    fig = lambda p: Path(p).name.split("_")[1]
     assert not ({fig(p) for p in p_tr} & {fig(p) for p in p_te})   # no figure on both sides
 
 
