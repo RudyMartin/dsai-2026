@@ -109,3 +109,21 @@ def test_add_photos_with_only_unreadable_files_is_friendly(tmp_path):
     r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(broken))
     assert r.returncode == 1
     assert "Traceback" not in r.stdout and "Traceback" not in r.stderr
+
+
+def test_train_tiny_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Test accuracy" in r.stdout and "Traceback" not in r.stderr
+    assert (work / "results" / "model.keras").is_file()
+
+
+def test_train_with_problems_is_friendly(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    (work / "figures.csv").write_text("photo,figure_id,class,source,team,sw_id,notes\n")
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 1 and "camp check" in r.stdout and "Traceback" not in r.stderr
