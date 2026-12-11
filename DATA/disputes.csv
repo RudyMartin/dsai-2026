@@ -1,0 +1,11 @@
+photo,figure_id,chosen_class,other_class,reason
+helmets/sw_015.jpg,S004,helmets,aliens,Mandalorian helmet plus Grogu (alien) on the chest; also holds a lightsaber
+helmets/sw_015_2.jpg,S004,helmets,aliens,same figure; Grogu and lightsaber visible
+helmets/sw_022.jpg,S010,helmets,jedi_sith,Vader is a Sith with cape and lightsaber but the full helmet hides the face; resolved: what the camera sees — helmet hides face
+helmets/sw_052.jpg,S022,helmets,jedi_sith,helmeted Inquisitor (Marrok) holding a red lightsaber; resolved: what the camera sees — helmet hides face
+helmets/sw_059.jpg,S029,helmets,humans,helmet with goggles but lower face is visible
+helmets/sw_062.jpg,S029,helmets,humans,same physical figure as sw_059 (General Veers dual-sided head); one class per figure so it stays with sw_059
+humans/sw_002.jpg,S002,humans,helmets,pilot helmet on but face is fully visible
+humans/sw_026.jpg,S013,humans,jedi_sith,scarred Anakin with lightsaber hilt and Vader helmet lying next to him
+jedi_sith/sw_017.jpg,S006,jedi_sith,aliens,Yoda has a non-human head but wears a Jedi robe (rule order puts robes first)
+aliens/sw_014.jpg,S003,aliens,jedi_sith,Ahsoka is a Jedi but no robe or lightsaber is visible; head-tails read as alien; resolved: no robe or saber visible

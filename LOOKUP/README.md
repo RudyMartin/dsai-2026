@@ -4,9 +4,9 @@
 |---|---|---|---|
 | `sw_minifigs_200.csv` | 200 | BrickLink `sw_id` | Rudy's workbook `LEGO_Star_Wars_200_SW_Minifigures.xlsx` (2026-11-20): 2018–2022 sample, links only |
 | `rebrickable_sw_minifigs.csv` | 1,556 | Rebrickable `fig_num` | All minifigs appearing in any LEGO Star Wars set, built 2026-12-08 from the Rebrickable database downloads (minifigs, inventory_minifigs, inventories, sets, themes) |
-| `sw_minifigs_additions.csv` | 2 | BrickLink `sw_id` | Figures the image agents found that are in neither file above (sw0465a Yoda NY, sw1213 BD-1), each with a source URL |
+| `sw_minifigs_additions.csv` | 4 | BrickLink `sw_id` | Figures the image agents found that are in neither file above (sw0465a Yoda NY, sw1213 BD-1, plus sw0257 and sw0356 book exclusives added 2026-12-11), each with a source URL |
 | `sw_to_fig.csv` | 32 | `sw_id` → `fig_num` | Known BrickLink-to-Rebrickable matches from the T2 gem list and T4 value references |
-| **`all_sw_minifigs.csv`** | **1,635** | `fig_num` and/or `sw_id` | **Master list: every figure above in one table.** 1,556 Rebrickable figures + 2 added + 77 workbook IDs not yet matched to a `fig_num` (these may duplicate a Rebrickable row whose `sw_id` is blank). `sw_id_source`: verified 32, name match 118, likely (name+year) 2, added 2, workbook 77; 1,404 Rebrickable rows have no `sw_id` yet. `photo_in_repo` lists the tracks holding an open-licensed photo (138 figures). `ebay_search` is a constructed eBay search link per row (by `sw_id`, else name); no eBay pages or photos are fetched or stored. Also exported as `~/DellShare/starwars/LEGO_Star_Wars_ALL_SW_Minifigures.xlsx`. |
+| **`all_sw_minifigs.csv`** | **1,637** | `fig_num` and/or `sw_id` | **Master list: every figure above in one table.** 1,556 Rebrickable figures + 4 added + 77 workbook IDs not yet matched to a `fig_num` (these may duplicate a Rebrickable row whose `sw_id` is blank). `sw_id_source`: verified 32, name match 117, likely (name+year) 2, likely (identification) 1, verified (identification) 1, added 4, workbook 77; 1,404 Rebrickable rows have no `sw_id` yet. `photo_in_repo` lists the tracks holding an open-licensed photo (138 figures). `ebay_search` is a constructed eBay search link per row (by `sw_id`, else name); no eBay pages or photos are fetched or stored. Also exported as `~/DellShare/starwars/LEGO_Star_Wars_ALL_SW_Minifigures.xlsx`. |
 
 - Rebrickable `fig_num` (e.g. `fig-018034`) is **not** a BrickLink `sw_id` (e.g. `sw1244`). The two files are joined by name/variant where a figure needs both.
 - `first_year` is the earliest year of a Star Wars set containing the figure; `sets` lists those sets.
@@ -14,3 +14,5 @@
 - Every row in the four `DATA/web/T*/manifest.csv` files links to a `fig_num` or `sw_id` here (checked 2026-12-08: 257 rows, 164 fig_nums, none missing).
 
 Data credit: catalog data from [Rebrickable](https://rebrickable.com/downloads/). LEGO® and Star Wars™ are trademarks of their owners; this camp material is not affiliated with or endorsed by them.
+
+- 2026-12-11 corrections from the starter-set identification: fig-004033 now carries sw0522 (it wrongly shared sw1235 with fig-012944); fig-010294 now carries sw1096 (the old workbook-only row for sw1096 is kept and now duplicates it); two book-exclusive figures added (sw0257 Luke Celebration, sw0356 Han Celebration). `all_sw_minifigs.csv` is now 1,637 rows and `sw_minifigs_additions.csv` 4 rows.
