@@ -29,8 +29,13 @@ def save_work(ws: Workspace, out: Path) -> Path:
 
 
 def load_work(ws: Workspace, zip_path: Path, replace: bool = False) -> int:
-    if not replace and any(r["source"] != "starter" for r in read_figures(ws.figures_csv)):
-        raise ValueError("your team's work is already loaded here; use --replace to overwrite it with the zip")
+    if not replace:
+        try:
+            team_rows = [r for r in read_figures(ws.figures_csv) if r["source"] != "starter"]
+        except ValueError:
+            raise ValueError("figures.csv here can't be read; use --replace to load your zip over it") from None
+        if team_rows:
+            raise ValueError("your team's work is already loaded here; use --replace to overwrite it with the zip")
     with zipfile.ZipFile(zip_path) as z:
         names = [n for n in z.namelist() if not n.endswith("/")]
         for n in names:

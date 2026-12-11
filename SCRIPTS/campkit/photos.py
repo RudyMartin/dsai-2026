@@ -14,6 +14,7 @@ from .paths import Workspace
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
+RESERVED_STARTER_ID = re.compile(r"^S\d{3}$")
 
 
 @dataclass
@@ -46,28 +47,37 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
     saved outside photos/<class>/. Bad names are rejected before anything is written."""
     figure_id = clean_name(figure_id, "figure name (figure_id)").upper()
     team = clean_name(team, "team name")
+    if source != "starter" and RESERVED_STARTER_ID.match(figure_id):
+        raise ValueError(f"{figure_id} is a starter figure name (S001-S999 are reserved); "
+                         "pick another, like F001")
     dest = ws.ensure().class_dir(cls)          # raises ValueError for an unknown class
     taken = {r["photo"] for r in read_figures(ws.figures_csv)}
     result, rows, n = AddResult(), [], 1
-    for src in sorted(Path(s) for s in sources):
-        if src.suffix.lower() not in IMAGE_SUFFIXES:
-            result.skipped.append(src.name)
-            continue
-        try:
-            img = _load_upright_rgb(src)
-        except Exception:   # never crash on a strange photo
-            result.skipped.append(src.name)
-            continue
-        while True:
-            name = f"{team}_{figure_id}_{n:03d}.jpg"
-            rel = f"photos/{cls}/{name}"
-            n += 1
-            if rel not in taken and not (dest / name).exists():
-                break
-        img.save(dest / name, "JPEG", quality=95)
-        taken.add(rel)
-        result.added.append(rel)
-        rows.append({"photo": rel, "figure_id": figure_id, "class": cls,
-                     "source": source, "team": team})
-    append_figures(ws.figures_csv, rows)
+    try:
+        for src in sorted(Path(s) for s in sources):
+            if src.suffix.lower() not in IMAGE_SUFFIXES:
+                result.skipped.append(src.name)
+                continue
+            try:
+                img = _load_upright_rgb(src)
+            except Exception:   # never crash on a strange photo
+                result.skipped.append(src.name)
+                continue
+            while True:
+                name = f"{team}_{figure_id}_{n:03d}.jpg"
+                rel = f"photos/{cls}/{name}"
+                n += 1
+                if rel not in taken and not (dest / name).exists():
+                    break
+            try:
+                img.save(dest / name, "JPEG", quality=95)
+            except OSError:     # e.g. disk full: skip this photo, keep the rest
+                result.skipped.append(src.name)
+                continue
+            taken.add(rel)
+            result.added.append(rel)
+            rows.append({"photo": rel, "figure_id": figure_id, "class": cls,
+                         "source": source, "team": team})
+    finally:
+        append_figures(ws.figures_csv, rows)
     return result

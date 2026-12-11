@@ -13,12 +13,15 @@ SOURCES = ("starter", "team", "lot", "gem")
 def read_figures(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    with path.open(newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
-        if missing:
-            raise ValueError(f"{path.name} is missing columns: {', '.join(missing)}")
-        return [{c: (r.get(c) or "").strip() for c in COLUMNS} for r in reader]
+    try:
+        with path.open(newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
+            if missing:
+                raise ValueError(f"{path.name} is missing columns: {', '.join(missing)}")
+            return [{c: (r.get(c) or "").strip() for c in COLUMNS} for r in reader]
+    except csv.Error as e:
+        raise ValueError(f"{path.name} is damaged and can't be read ({e})") from None
 
 
 def write_figures(path: Path, rows: list[dict]) -> None:
