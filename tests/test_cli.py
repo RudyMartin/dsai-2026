@@ -35,6 +35,8 @@ def test_full_day1_flow(tmp_path):
 def test_check_problems_give_exit_code_1(tmp_path):
     work = tmp_path / "work"
     camp(work, "setup", "--team", "red")
+    header = (work / "figures.csv").read_text(encoding="utf-8").splitlines()[0]
+    (work / "figures.csv").write_text(header + "\n", encoding="utf-8")   # starter set alone would pass
     r = camp(work, "check")
     assert r.returncode == 1
     assert "fewer than 2 figures" in r.stdout
