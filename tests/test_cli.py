@@ -1,0 +1,111 @@
+import subprocess
+import sys
+from pathlib import Path
+
+from conftest import make_image
+
+CAMP = Path(__file__).resolve().parent.parent / "SCRIPTS" / "camp.py"
+
+
+def camp(work, *args):
+    return subprocess.run([sys.executable, str(CAMP), "--work", str(work), *args],
+                          capture_output=True, text=True)
+
+
+def add_all(work, tmp_path):
+    for cls, figs in {"droids": ["F1", "F2"], "helmets": ["H1", "H2"], "jedi_sith": ["J1", "J2"],
+                      "aliens": ["A1", "A2"], "humans": ["U1", "U2"]}.items():
+        for fid in figs:
+            img = make_image(tmp_path / "in" / f"{fid}.jpg")
+            r = camp(work, "add-photos", "--figure", fid, "--class", cls, str(img))
+            assert r.returncode == 0, r.stderr
+
+
+def test_full_day1_flow(tmp_path):
+    work = tmp_path / "work"
+    assert camp(work, "setup", "--team", "red").returncode == 0
+    add_all(work, tmp_path)
+    r = camp(work, "check")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Ready to train" in r.stdout
+    r = camp(work, "save", "--out", str(tmp_path / "team_work.zip"))
+    assert r.returncode == 0 and (tmp_path / "team_work.zip").is_file()
+
+
+def test_check_problems_give_exit_code_1(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    header = (work / "figures.csv").read_text(encoding="utf-8").splitlines()[0]
+    (work / "figures.csv").write_text(header + "\n", encoding="utf-8")   # starter set alone would pass
+    r = camp(work, "check")
+    assert r.returncode == 1
+    assert "fewer than 2 figures" in r.stdout
+
+
+def test_bad_class_is_a_friendly_error(tmp_path):
+    work = tmp_path / "work"
+    img = make_image(tmp_path / "a.jpg")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "wookiees", str(img))
+    assert r.returncode == 1
+    assert "use one of: droids" in r.stdout
+    assert "Traceback" not in r.stderr
+
+
+def test_load_needs_replace_when_work_exists(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    zip_path = tmp_path / "team_work.zip"
+    assert camp(work, "save", "--out", str(zip_path)).returncode == 0
+    r = camp(work, "load", str(zip_path))
+    assert r.returncode == 1
+    assert "--replace" in r.stdout
+    r = camp(work, "load", "--replace", str(zip_path))
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_bad_zip_is_a_friendly_error(tmp_path):
+    work = tmp_path / "work"
+    bad = tmp_path / "team_work.zip"
+    bad.write_text("this is not a zip")
+    r = camp(work, "load", str(bad))
+    assert r.returncode == 1
+    assert "not a team_work.zip" in r.stdout
+    assert "Traceback" not in r.stderr
+
+
+def test_bad_team_name_is_a_friendly_error(tmp_path):
+    work = tmp_path / "work"
+    r = camp(work, "setup", "--team", "red team")
+    assert r.returncode == 1
+    assert "team name can only use" in r.stdout
+    assert not (work / "team.txt").exists()
+
+
+def test_heic_photo_gets_the_iphone_hint(tmp_path):
+    work = tmp_path / "work"
+    heic = tmp_path / "IMG_1.HEIC"
+    heic.write_text("pretend this is an iPhone photo")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(heic))
+    assert r.returncode == 1
+    assert ("skipped (iPhone HEIC format — export as JPEG, or set iPhone Settings > Camera > "
+            "Formats > Most Compatible): IMG_1.HEIC") in r.stdout
+    assert "Traceback" not in r.stderr
+
+
+def test_other_skipped_files_keep_the_plain_message(tmp_path):
+    work = tmp_path / "work"
+    note = tmp_path / "notes.txt"
+    note.write_text("hello")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(note))
+    assert "skipped (not a photo we can read): notes.txt" in r.stdout
+    assert "HEIC" not in r.stdout
+
+
+def test_add_photos_with_only_unreadable_files_is_friendly(tmp_path):
+    work = tmp_path / "work"
+    broken = tmp_path / "broken.jpg"
+    broken.write_bytes(b"not a jpeg")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(broken))
+    assert r.returncode == 1
+    assert "Traceback" not in r.stdout and "Traceback" not in r.stderr

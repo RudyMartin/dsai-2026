@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""camp — every step of the Sorting LEGOs Challenge is one command.
+
+    python SCRIPTS/camp.py setup --team red
+    python SCRIPTS/camp.py add-photos --figure F017 --class droids photo1.jpg photo2.jpg
+    python SCRIPTS/camp.py check
+    python SCRIPTS/camp.py save --out team_work.zip
+    python SCRIPTS/camp.py load [--replace] team_work.zip
+
+Your work lives in one folder (default ./work; choose another with --work DIR
+before the command, or set CAMP_WORK).
+Next session: load your team_work.zip first, then setup.
+"""
+import argparse
+import os
+import sys
+import zipfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "SCRIPTS"))
+
+from campkit.check import check                      # noqa: E402
+from campkit.paths import CLASSES, Workspace         # noqa: E402
+from campkit.photos import add_photos                # noqa: E402
+from campkit.setup import setup                      # noqa: E402
+from campkit.workzip import load_work, save_work     # noqa: E402
+
+
+def cmd_setup(ws, a):
+    for m in setup(ws, REPO, a.team):
+        print(m)
+    return 0
+
+
+def cmd_add_photos(ws, a):
+    team = ws.team_file.read_text().strip() if ws.team_file.exists() else "team"
+    res = add_photos(ws, [Path(f) for f in a.files], a.figure, a.cls, team)
+    print(f"Added {len(res.added)} photo(s) of {a.figure} to {a.cls}.")
+    for s in res.skipped:
+        if s.lower().endswith((".heic", ".heif")):
+            print("  skipped (iPhone HEIC format — export as JPEG, or set iPhone Settings > "
+                  f"Camera > Formats > Most Compatible): {s}")
+        else:
+            print(f"  skipped (not a photo we can read): {s}")
+    return 0 if res.added else 1
+
+
+def cmd_check(ws, a):
+    r = check(ws)
+    print(f"{'class':<10} {'figures':>7} {'photos':>7}")
+    for c in CLASSES:
+        print(f"{c:<10} {r.figures_per_class[c]:>7} {r.photos_per_class[c]:>7}")
+    tests = sorted(f for f, s in r.split.items() if s == "test")
+    print(f"Test figures (kept out of training): {', '.join(tests) or 'none'}")
+    if r.ok:
+        print("Ready to train.")
+        return 0
+    print(f"{len(r.problems)} problem(s) to fix:")
+    for p in r.problems:
+        print(f"  - {p}")
+    return 1
+
+
+def cmd_save(ws, a):
+    print(f"Saved: {save_work(ws, Path(a.out))}")
+    return 0
+
+
+def cmd_load(ws, a):
+    print(f"Loaded {load_work(ws, Path(a.file), replace=a.replace)} file(s).")
+    return 0
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="camp", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--work", default=os.environ.get("CAMP_WORK", "work"), help="your work folder")
+    sub = p.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("setup", help="get your work folder ready")
+    s.add_argument("--team", required=True)
+    s.set_defaults(run=cmd_setup)
+    s = sub.add_parser("add-photos", help="add photos of ONE figure")
+    s.add_argument("--figure", required=True, help="name of the physical figure, e.g. F017")
+    s.add_argument("--class", dest="cls", required=True, help=", ".join(CLASSES))
+    s.add_argument("files", nargs="+")
+    s.set_defaults(run=cmd_add_photos)
+    sub.add_parser("check", help="is the data ready to train?").set_defaults(run=cmd_check)
+    s = sub.add_parser("save", help="save your work as one zip")
+    s.add_argument("--out", default="team_work.zip")
+    s.set_defaults(run=cmd_save)
+    s = sub.add_parser("load", help="load your work zip")
+    s.add_argument("file")
+    s.add_argument("--replace", action="store_true", help="overwrite the work already here")
+    s.set_defaults(run=cmd_load)
+    a = p.parse_args(argv)
+    try:
+        return a.run(Workspace(Path(a.work)), a)
+    except zipfile.BadZipFile:
+        print("Problem: that file is not a team_work.zip (choose the zip you saved last time)")
+        return 1
+    except (ValueError, OSError) as e:
+        print(f"Problem: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,22 @@
+name: tests
+permissions:
+  contents: read
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      # Build + upload also act as a smoke test that the builder runs; keep them.
+      - run: python INSTRUCTOR/build_notebooks.py /tmp/nb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notebooks
+          path: /tmp/nb
+      - run: pytest -q

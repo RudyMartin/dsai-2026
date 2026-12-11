@@ -548,14 +548,16 @@ def test_split_is_stable():
 
 
 def test_clean_team_passes_and_writes_split_csv(tmp_path):
-    ws = team_with(tmp_path, {"droids": {"F1": 2, "F2": 2}, "aliens": {"A1": 1, "A2": 1}})
+    ws = team_with(tmp_path, {"droids": {"F1": 2, "F2": 2}, "helmets": {"H1": 1, "H2": 1},
+                              "jedi_sith": {"J1": 1, "J2": 1}, "aliens": {"A1": 1, "A2": 1},
+                              "humans": {"U1": 1, "U2": 1}})
     report = check(ws)
     assert report.ok, report.problems
     assert report.photos_per_class["droids"] == 4
     assert report.figures_per_class["aliens"] == 2
     with (ws.results_dir / "split.csv").open() as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 6
+    assert len(rows) == 12
     by_fig = {}
     for r in rows:
         by_fig.setdefault(r["figure_id"], set()).add(r["split"])
@@ -1382,9 +1384,9 @@ git tag -a v2026.0 -m "Plan 1: camp foundation + Day 1" && git push origin v2026
 - [ ] **Step 2: Smoke test in a real Colab session (Rudy or an instructor)**
 
 Open each notebook from GitHub in Colab (`https://colab.research.google.com/github/rudymartin/dsai-2026/blob/v2026.0/NOTEBOOKS/<name>`), and:
-1. `day1_photos_and_check`: run cell 1 → expect "Packages: all camp versions OK" (any `WARNING` line means a pin must change to Colab's version: update `requirements.txt`, re-tag). Run cell 2 twice with 2–3 phone photos each (one figure per run) → expect "Added N photo(s)". Run cell 3 → `team_work.zip` downloads.
+1. `day1_photos_and_check`: first record Colab's `python --version` and the output of `pip list | grep -iE "requests|numpy|pandas|matplotlib|pillow"`. Run cell 1 → expect "Packages: all camp versions OK"; FAIL if cell 1's pip output contains any `ERROR` or a "restart session" prompt (then fix the pins in `requirements.txt` to Colab's versions and re-tag). Run cell 2 twice with 2–3 phone photos each (one figure per run), including one iPhone photo in HEIC format (confirm the HEIC hint appears for it) → expect "Added N photo(s)". Run cell 3 → `team_work.zip` downloads.
 2. Restart the runtime, run cell 1 of the same notebook again → still works (spec: re-running cell 1 is safe).
-3. `day1_python101_and_api`: run all → the API cell prints `200` and up to 5 titles.
+3. `day1_python101_and_api`: run all → the API cell prints `200` and up to 5 titles; the CSV cell (pandas `read_csv`) imports and runs fine.
 
 - [ ] **Step 3: Record the result**
 

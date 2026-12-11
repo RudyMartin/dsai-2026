@@ -1,0 +1,6 @@
+# Matches Colab's preinstalled versions (googlecolab/backend-info, 2026-12-11) so pip installs nothing; re-check before each release tag.
+requests==2.34.2
+numpy==2.4.6
+pandas==2.2.3
+matplotlib==3.10.0
+Pillow==13.0.0

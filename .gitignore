@@ -33,9 +33,12 @@ sensitive/
 # Day 5 mystery lot: photos, answer key and frozen price book stay private until after camp
 DATA/challenge/
 DATA/mystery_lot/
-*answer_key*
-*price_book*
+DATA/**/*answer_key*
+DATA/**/*price_book*
 # Students' own work and photos (each team keeps its own copy)
 work/
 team_work*.zip
 *.zip
+
+# Build-process scratch (progress ledger, review packages)
+.superpowers/
