@@ -4,6 +4,7 @@
     python SCRIPTS/camp.py setup --team red
     python SCRIPTS/camp.py add-photos --figure F017 --class droids photo1.jpg photo2.jpg
     python SCRIPTS/camp.py check
+    python SCRIPTS/camp.py train [--epochs N]
     python SCRIPTS/camp.py save --out team_work.zip
     python SCRIPTS/camp.py load [--replace] team_work.zip
 
@@ -62,6 +63,18 @@ def cmd_check(ws, a):
     return 1
 
 
+def cmd_train(ws, a):
+    from campkit.train import train            # TensorFlow loads only for this command
+    tiny = dict(weights=None, size=96, alpha=0.35) if a.tiny else {}
+    r = train(ws, epochs=a.epochs, by_photo=a.by_photo, **tiny)
+    print(f"Test accuracy: {r.accuracy:.0%}  ({r.n_test} test photos, {r.n_train} training photos, "
+          f"{r.epochs_run} epochs)")
+    for c, v in r.per_class.items():
+        print(f"  {c:<10} {'-' if v is None else f'{v:.0%}'}")
+    print(f"Saved: {r.out_dir / 'model.keras'} and {r.out_dir / 'confusion.png'}")
+    return 0
+
+
 def cmd_save(ws, a):
     print(f"Saved: {save_work(ws, Path(a.out))}")
     return 0
@@ -86,6 +99,11 @@ def main(argv=None) -> int:
     s.add_argument("files", nargs="+")
     s.set_defaults(run=cmd_add_photos)
     sub.add_parser("check", help="is the data ready to train?").set_defaults(run=cmd_check)
+    s = sub.add_parser("train", help="train your model (takes a few minutes)")
+    s.add_argument("--epochs", type=int, default=10)
+    s.add_argument("--by-photo", action="store_true", help="Day 2 stretch: the leakage trap")
+    s.add_argument("--tiny", action="store_true", help="quick test run without pretrained weights")
+    s.set_defaults(run=cmd_train)
     s = sub.add_parser("save", help="save your work as one zip")
     s.add_argument("--out", default="team_work.zip")
     s.set_defaults(run=cmd_save)
