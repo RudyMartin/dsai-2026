@@ -214,6 +214,7 @@ CAMP_TAG = "v2026.1"   # the release tag the notebooks clone; bump with every re
 `tests/test_dataset.py`:
 ```python
 import numpy as np
+from pathlib import Path
 import pytest
 from PIL import Image
 
@@ -255,7 +256,7 @@ def test_load_arrays_by_figure(tmp_path):
     assert x_tr.shape[1:] == (32, 32, 3) and len(x_tr) == len(y_tr) == len(p_tr)
     assert len(x_tr) + len(x_te) == 20
     assert set(y_te.tolist()) == set(range(5))               # every class has a test figure
-    fig = lambda p: p.split("_")[1]
+    fig = lambda p: Path(p).name.split("_")[1]           # file name only: jedi_sith has an underscore
     assert not ({fig(p) for p in p_tr} & {fig(p) for p in p_te})   # no figure on both sides
 
 
@@ -282,6 +283,7 @@ import hashlib
 from pathlib import Path
 
 import numpy as np
+from pathlib import Path
 from PIL import Image
 
 from .paths import CLASSES, Workspace
@@ -345,6 +347,7 @@ def load_arrays(ws: Workspace, split: str, size: int = IMAGE_SIZE, by_photo: boo
 `tests/test_model.py`:
 ```python
 import numpy as np
+from pathlib import Path
 
 from campkit.model import build_model
 
@@ -515,6 +518,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from pathlib import Path
 
 from . import CAMP_TAG
 from .check import check
