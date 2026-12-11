@@ -40,7 +40,7 @@ Confidence levels:
 | sw_056 | Imperial Death Trooper | fig-004240 | | likely | Black Rogue One armour print, no pauldron |
 | sw_057 | Gamorrean Guard | fig-003932 | | exact | Printed head, olive hands and olive legs |
 | sw_058 | Commando Droid Captain | fig-003966 | | likely | Dark brown commando droid with white head markings |
-| sw_059 / sw_062 | General Veers (same physical figure, dual-sided head) | fig-003868 | | likely | Grey chest armour with rank bars, goggles on one side, smirk on the other |
+| sw_059 | General Veers (dual-sided head; the helmet side is shown) | fig-003868 | | likely | Grey chest armour with rank bars, goggles on one side, smirk on the other |
 | sw_060 | Nute Gunray | fig-000078 | | likely | Dark red robe, orange arms, grey headdress |
 | sw_063 | Resistance Officer | fig-004198 | | exact | Olive tunic, printed headset head, dark brown legs |
 | sw_064 | Han Solo, white shirt | fig-004183 | | likely | Smooth hair, open mouth, dark brown legs |
@@ -48,6 +48,7 @@ Confidence levels:
 
 ## Group photos (excluded from starter, for Lot Scouts in Plan 4)
 
+- sw_062: General Veers (fig-003868, likely), the same physical figure as sw_059 (dual-sided head) but showing a cap and face, not the helmet; excluded so one figure has one class and the split stays clean (owner decision 2026-12-11).
 - sw_003: seven Rebel Fleet Troopers (fig-003804, likely) and Princess Leia in a white robe (fig-002522, character-only).
 - sw_004: six battle droids: three plain (fig-002330), two blue pilots (fig-003798), one yellow commander (fig-003729), all character-only.
 - sw_005: three Ewoks from set 8038: Paploo (fig-003815), Chief Chirpa (fig-003812), Wicket (fig-003813), all exact.

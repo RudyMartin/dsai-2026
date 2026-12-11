@@ -23,3 +23,4 @@ sw_049.jpg — five figures in a row
 sw_050.jpg — two figures (Baze-style man and Leia)
 sw_061.jpg — five clone troopers lying down
 sw_066.jpg — no minifigure (bag of a vending machine kit)
+sw_062 — same physical figure as sw_059 (General Veers, dual-sided head) but shows a cap and face, not the helmet; excluded so one figure has one class and the split stays clean
