@@ -3,6 +3,7 @@ import zipfile
 
 import pytest
 
+from campkit.figures import read_figures, write_figures
 from campkit.paths import Workspace
 from campkit.photos import add_photos
 from campkit.workzip import load_work, save_work
@@ -68,15 +69,53 @@ def test_load_refuses_to_overwrite_existing_work(tmp_path):
     z = save_work(src, tmp_path / "team_work.zip")
 
     ws = Workspace(tmp_path / "b")
-    ws.root.mkdir()
-    ws.figures_csv.write_text("my newer work")
-    with pytest.raises(ValueError, match="--replace"):
+    add_photos(ws, [make_image(tmp_path / "in" / "2.jpg")], "F9", "aliens", "red")
+    before = ws.figures_csv.read_bytes()
+    with pytest.raises(ValueError, match="your team's work is already loaded here; use --replace"):
         load_work(ws, z)
-    assert ws.figures_csv.read_bytes() == b"my newer work"
-    assert not (ws.root / "photos").exists()
+    assert ws.figures_csv.read_bytes() == before
+    assert not (ws.root / "photos/droids").exists()
 
     assert load_work(ws, z, replace=True) >= 1
     assert ws.figures_csv.read_bytes() == src.figures_csv.read_bytes()
+
+
+def _starter_only_workspace(root):
+    ws = Workspace(root)
+    ws.root.mkdir(parents=True)
+    write_figures(ws.figures_csv, [{"photo": "photos/droids/starter_sw_001.jpg", "figure_id": "S001",
+                                    "class": "droids", "source": "starter", "team": ""}])
+    return ws
+
+
+def test_load_works_without_replace_after_setup_only(tmp_path):
+    src = Workspace(tmp_path / "a")
+    add_photos(src, [make_image(tmp_path / "in" / "1.jpg")], "F1", "droids", "red")
+    z = save_work(src, tmp_path / "team_work.zip")
+    ws = _starter_only_workspace(tmp_path / "b")
+    assert load_work(ws, z) >= 1
+    assert (ws.root / "photos/droids/red_F1_001.jpg").is_file()
+
+
+def test_load_refused_when_workspace_has_a_team_row(tmp_path):
+    z = tmp_path / "t.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("team.txt", "red")
+    ws = _starter_only_workspace(tmp_path / "b")
+    write_figures(ws.figures_csv, read_figures(ws.figures_csv) + [
+        {"photo": "photos/droids/red_F1_001.jpg", "figure_id": "F1", "class": "droids",
+         "source": "team", "team": "red"}])
+    with pytest.raises(ValueError, match="--replace"):
+        load_work(ws, z)
+
+
+@pytest.mark.parametrize("bad", ["../escape.txt", "/abs.txt", "other.txt"])
+def test_bad_members_are_refused_even_with_replace(tmp_path, bad):
+    z = tmp_path / "evil.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr(bad, "x")
+    with pytest.raises(ValueError, match="refusing to load"):
+        load_work(Workspace(tmp_path / "w"), z, replace=True)
 
 
 def test_save_handles_photos_with_very_old_timestamps(tmp_path):

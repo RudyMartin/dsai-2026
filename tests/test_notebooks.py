@@ -119,3 +119,28 @@ def test_try_it_hints_are_comments_and_change_me_is_on_name_line(tmp_path):
             for line in "".join(cell["source"]).splitlines():
                 if "👉 try it" in line:
                     assert "#" in line, f"hint not a comment: {line!r}"
+
+
+def test_empty_upload_is_friendly(tmp_path):
+    step = _cell_containing(tmp_path, "day1_photos_and_check.ipynb", "files.upload()")
+    assert "if uploaded:" in step
+    assert "No photos chosen" in step
+    assert step.index("if uploaded:") < step.index("add-photos")
+    assert step.index("add-photos") < step.index("camp.py check")
+    for line in step.splitlines():
+        if "camp.py check" in line:
+            assert line.startswith("!"), "check line must stay outside the if"
+
+
+def test_load_work_first_cell_uploads_outside_the_repo():
+    src = bn.run_me_first(True)
+    assert "/content/uploads" in src
+    assert "try:" in src and "finally:" in src
+    assert "shlex.quote" in src
+    assert "if uploaded:" in src
+    assert "drive.mount" not in src and "userdata" not in src
+
+
+def test_api_lesson_has_a_timeout(tmp_path):
+    src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", "requests.get(")
+    assert "timeout=" in src

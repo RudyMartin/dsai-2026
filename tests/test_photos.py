@@ -83,4 +83,42 @@ def test_names_are_trimmed(tmp_path):
     ws = Workspace(tmp_path / "work")
     a = make_image(tmp_path / "in" / "a.jpg")
     res = add_photos(ws, [a], " F-01_b ", "droids", " red ")
-    assert res.added == ["photos/droids/red_F-01_b_001.jpg"]
+    assert res.added == ["photos/droids/red_F-01_B_001.jpg"]
+
+
+def test_one_bad_photo_never_crashes_the_batch(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    good = make_image(tmp_path / "in" / "a_good.jpg")
+    bad = tmp_path / "in" / "z_corrupt.jpg"
+    bad.write_bytes(b"\xff\xd8\xff not really a jpeg")
+    res = add_photos(ws, [good, bad], "F001", "droids", "red")
+    assert res.added == ["photos/droids/red_F001_001.jpg"]
+    assert res.skipped == ["z_corrupt.jpg"]
+    assert [r["photo"] for r in read_figures(ws.figures_csv)] == res.added
+
+
+def test_any_exception_on_one_photo_keeps_rows_for_saved_photos(tmp_path, monkeypatch):
+    from campkit import photos
+    real = photos._load_upright_rgb
+
+    def flaky(path):
+        if path.name == "z_bomb.jpg":
+            raise RuntimeError("decompression bomb")
+        return real(path)
+
+    monkeypatch.setattr(photos, "_load_upright_rgb", flaky)
+    ws = Workspace(tmp_path / "work")
+    good = make_image(tmp_path / "in" / "a_good.jpg")
+    bomb = make_image(tmp_path / "in" / "z_bomb.jpg")
+    res = add_photos(ws, [good, bomb], "F001", "droids", "red")
+    assert res.skipped == ["z_bomb.jpg"]
+    assert len(read_figures(ws.figures_csv)) == 1
+
+
+def test_figure_ids_are_upper_cased_so_f001_and_F001_are_one_figure(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    b = make_image(tmp_path / "in" / "b.jpg")
+    add_photos(ws, [a], "f001", "droids", "red")
+    add_photos(ws, [b], "F001", "droids", "red")
+    assert {r["figure_id"] for r in read_figures(ws.figures_csv)} == {"F001"}

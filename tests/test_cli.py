@@ -80,3 +80,32 @@ def test_bad_team_name_is_a_friendly_error(tmp_path):
     assert r.returncode == 1
     assert "team name can only use" in r.stdout
     assert not (work / "team.txt").exists()
+
+
+def test_heic_photo_gets_the_iphone_hint(tmp_path):
+    work = tmp_path / "work"
+    heic = tmp_path / "IMG_1.HEIC"
+    heic.write_text("pretend this is an iPhone photo")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(heic))
+    assert r.returncode == 1
+    assert ("skipped (iPhone HEIC format — export as JPEG, or set iPhone Settings > Camera > "
+            "Formats > Most Compatible): IMG_1.HEIC") in r.stdout
+    assert "Traceback" not in r.stderr
+
+
+def test_other_skipped_files_keep_the_plain_message(tmp_path):
+    work = tmp_path / "work"
+    note = tmp_path / "notes.txt"
+    note.write_text("hello")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(note))
+    assert "skipped (not a photo we can read): notes.txt" in r.stdout
+    assert "HEIC" not in r.stdout
+
+
+def test_add_photos_with_only_unreadable_files_is_friendly(tmp_path):
+    work = tmp_path / "work"
+    broken = tmp_path / "broken.jpg"
+    broken.write_bytes(b"not a jpeg")
+    r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(broken))
+    assert r.returncode == 1
+    assert "Traceback" not in r.stdout and "Traceback" not in r.stderr
