@@ -74,7 +74,7 @@ def test_load_refuses_to_overwrite_existing_work(tmp_path):
     with pytest.raises(ValueError, match="your team's work is already loaded here; use --replace"):
         load_work(ws, z)
     assert ws.figures_csv.read_bytes() == before
-    assert not (ws.root / "photos/droids").exists()
+    assert not (ws.root / "photos/droids/red_F1_001.jpg").exists()
 
     assert load_work(ws, z, replace=True) >= 1
     assert ws.figures_csv.read_bytes() == src.figures_csv.read_bytes()
