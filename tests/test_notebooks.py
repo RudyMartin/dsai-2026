@@ -144,3 +144,11 @@ def test_load_work_first_cell_uploads_outside_the_repo():
 def test_api_lesson_has_a_timeout(tmp_path):
     src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", "requests.get(")
     assert "timeout=" in src
+
+
+def test_load_cell_lets_students_replace_and_explains_empty_upload():
+    cell = bn.run_me_first(load_work=True)
+    assert "REPLACE = False  # ✏️ change me" in cell
+    assert "No zip chosen" in cell
+    load_line = next(l for l in cell.splitlines() if "camp.py load" in l)
+    assert "REPLACE" in load_line or "{flag}" in load_line

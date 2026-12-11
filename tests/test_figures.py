@@ -36,3 +36,11 @@ def test_missing_columns_are_named(tmp_path):
     p.write_text("photo,class\na.jpg,droids\n")
     with pytest.raises(ValueError, match="figure_id"):
         read_figures(p)
+
+
+def test_damaged_csv_is_a_value_error(tmp_path):
+    p = tmp_path / "figures.csv"
+    # a field over the csv module's size limit always raises csv.Error
+    p.write_text('photo,figure_id,class,source,team,sw_id,notes\n"' + "x" * 200_000 + '",F1,droids,team,red,,\n')
+    with pytest.raises(ValueError, match="figures.csv"):
+        read_figures(p)

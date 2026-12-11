@@ -126,3 +126,15 @@ def test_save_handles_photos_with_very_old_timestamps(tmp_path):
     z = save_work(ws, tmp_path / "team_work.zip")
     with zipfile.ZipFile(z) as f:
         assert "photos/droids/red_F1_001.jpg" in f.namelist()
+
+
+def test_unreadable_figures_csv_points_to_replace(tmp_path):
+    ws = Workspace(tmp_path / "w")
+    ws.root.mkdir(parents=True)
+    ws.figures_csv.write_text("not,a,figures,file\n")
+    z = tmp_path / "team_work.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("team.txt", "red")
+    with pytest.raises(ValueError, match="--replace"):
+        load_work(ws, z)
+    assert load_work(ws, z, replace=True) == 1
