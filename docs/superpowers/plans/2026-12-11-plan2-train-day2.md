@@ -283,7 +283,6 @@ import hashlib
 from pathlib import Path
 
 import numpy as np
-from pathlib import Path
 from PIL import Image
 
 from .paths import CLASSES, Workspace
@@ -347,7 +346,6 @@ def load_arrays(ws: Workspace, split: str, size: int = IMAGE_SIZE, by_photo: boo
 `tests/test_model.py`:
 ```python
 import numpy as np
-from pathlib import Path
 
 from campkit.model import build_model
 
@@ -518,7 +516,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from pathlib import Path
 
 from . import CAMP_TAG
 from .check import check
