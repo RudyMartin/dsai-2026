@@ -150,18 +150,18 @@ Every track ends in one **decisions CSV** with a track-specific column set (Sect
 
 Note added 2026-12-11; to be designed in the Plan 3 spec, not built in Plan 1.
 
-The instructor-managed sorter stations will reuse **`NextShiftConsulting/rsct-vision`** (Go; a fork of Percepta, MPL-2.0) for the parts that run next to the robot:
+The instructor-managed sorter stations will reuse **an instructor-side camera and verification tool** (internal; Go) for the parts that run next to the robot:
 
-| Use | From rsct-vision | Notes |
+| Use | What the tool provides | Notes |
 |---|---|---|
-| Station camera capture | `internal/camera` (webcam via Linux video devices) | Linux stations only (Pi or Linux laptop); a Mac station needs another capture path |
-| Checking the robot | the observe / assert pattern (`pkg/vision.Driver`, assertions) | a new observation type, "figure in bin N", so every sort can be verified (bench test before camp, Day 5 challenge); the existing LED/display logic is not reused as-is |
-| Optional "small model vs giant model" lesson | the vision driver backed by a large vision model | instructor-only, run through `r-swarm-auth`; students never handle the API key; compares the team's own trained model with a general-purpose vision model on the same challenge photos |
+| Station camera capture | webcam capture | Linux stations only (Pi or Linux laptop); a Mac station needs another capture path |
+| Checking the robot | an observe / assert pattern | a new observation type, "figure in bin N", so every sort can be verified (bench test before camp, Day 5 challenge) |
+| Optional "small model vs giant model" lesson | a driver backed by a large vision model | instructor-only, run through the instructor's credential manager; students never handle an API key; compares the team's own trained model with a general-purpose vision model on the same challenge photos |
 
 Boundaries:
-- Students' work stays in Colab (Python). rsct-vision runs only on sorter stations, which the instructor builds from the release tag.
-- The team's model still makes the sorting decision (`camp sort`); rsct-vision captures frames and verifies outcomes, it does not replace the classifier.
-- MPL-2.0: changes to rsct-vision's own files stay under MPL-2.0; camp code that calls it keeps the camp licence (MIT).
+- Students' work stays in Colab (Python). The tool runs only on sorter stations, which the instructor builds from the release tag.
+- The team's model still makes the sorting decision (`camp sort`); the tool captures frames and verifies outcomes, it does not replace the classifier.
+- The tool keeps its own licence; camp code that calls it keeps the camp licence (MIT).
 
 ---
 
@@ -205,8 +205,8 @@ Everything that needs a key is done by the instructor before camp and handed to 
 
 | Instructor tool | API | Output students get |
 |---|---|---|
-| sw-code lookup | Rebrickable (Rudy's key, via `r-swarm-auth`) | `sw_id` filled in `LOOKUP/all_sw_minifigs.csv` |
-| eBay listings | eBay Browse API, token step via eBay's official [ebay-oauth-python-client](https://github.com/eBay/ebay-oauth-python-client) (Rudy's keys, via `r-swarm-auth`) | `DATA/ebay_sw_links.csv`: 1–2 listings per sw code; **a listing counts only if its title contains the exact sw code**; links only, no images saved; used for pricing (Tracks 2 and 4), test-only per Section 6 |
+| sw-code lookup | Rebrickable (Rudy's key, via the instructor's credential manager) | `sw_id` filled in `LOOKUP/all_sw_minifigs.csv` |
+| eBay listings | eBay Browse API, token step via eBay's official [ebay-oauth-python-client](https://github.com/eBay/ebay-oauth-python-client) (Rudy's keys, via the instructor's credential manager) | `DATA/ebay_sw_links.csv`: 1–2 listings per sw code; **a listing counts only if its title contains the exact sw code**; links only, no images saved; used for pricing (Tracks 2 and 4), test-only per Section 6 |
 
 Students never handle API keys, tokens or secrets.
 
@@ -228,7 +228,7 @@ Students never handle API keys, tokens or secrets.
 
 ---
 
-## 8. Repo layout (`rudymartin/dsai-2026`, local until Rudy approves publishing)
+## 8. Repo layout (`RudyMartin/dsai-2026`, public)
 
 ```
 dsai-2026/
@@ -254,7 +254,7 @@ dsai-2026/
 ├── STATION/                   # instructor-managed sorter station
 │   ├── setup.sh               # builds the station from the same release tag + requirements.txt
 │   └── esp32/                 # bin-number HTTP endpoint → servo (from 2025 code)
-├── INSTRUCTOR/                # keyed tools run before camp via r-swarm-auth: Rebrickable sw codes, eBay listings
+├── INSTRUCTOR/                # keyed tools run before camp via the instructor's credential manager: Rebrickable sw codes, eBay listings
 ├── LOOKUP/                    # minifig database (all_sw_minifigs.csv and sources)
 ├── APPENDIX/learning_python_101.md
 └── docs/superpowers/specs/    # this file
