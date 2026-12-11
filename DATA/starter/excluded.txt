@@ -1,7 +1,7 @@
 sw_003.jpg — seven figures (rebel troopers and Leia)
 sw_004.jpg — six battle droids
 sw_005.jpg — three Ewoks
-sw_006.jpg — four figures (Chewbacca, C-3PO, R2-D2, Jar Jar)
+sw_006.jpg — four figures (Chewbacca, C-3PO, R2-D2, Gungan Warrior)
 sw_007.jpg — three clone troopers
 sw_008.jpg — three Sith troopers
 sw_009.jpg — two Obi-Wan figures
@@ -20,7 +20,7 @@ sw_046.jpg — five figures in a row
 sw_047.jpg — five figures in a row (non-Star Wars city figures)
 sw_048.jpg — five figures in a row
 sw_049.jpg — five figures in a row
-sw_050.jpg — two figures (Baze-style man and Leia)
+sw_050.jpg — two figures (an unidentified man (possibly non-Star Wars) and Leia)
 sw_061.jpg — five clone troopers lying down
 sw_066.jpg — no minifigure (bag of a vending machine kit)
 sw_062 — same physical figure as sw_059 (General Veers, dual-sided head) but shows a cap and face, not the helmet; excluded so one figure has one class and the split stays clean

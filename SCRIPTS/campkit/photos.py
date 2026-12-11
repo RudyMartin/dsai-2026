@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 from .figures import append_figures, read_figures
 from .paths import Workspace
@@ -44,7 +44,7 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
                team: str, source: str = "team") -> AddResult:
     """Names may only use letters, numbers, - and _ so a photo can never be
     saved outside photos/<class>/. Bad names are rejected before anything is written."""
-    figure_id = clean_name(figure_id, "figure name (figure_id)")
+    figure_id = clean_name(figure_id, "figure name (figure_id)").upper()
     team = clean_name(team, "team name")
     dest = ws.ensure().class_dir(cls)          # raises ValueError for an unknown class
     taken = {r["photo"] for r in read_figures(ws.figures_csv)}
@@ -55,7 +55,7 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
             continue
         try:
             img = _load_upright_rgb(src)
-        except (UnidentifiedImageError, OSError):
+        except Exception:   # never crash on a strange photo
             result.skipped.append(src.name)
             continue
         while True:

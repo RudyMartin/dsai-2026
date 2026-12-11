@@ -2,11 +2,13 @@
 loaded at the start of the next. Starter photos are left out (setup restores them),
 and starter_* files in a zip are ignored when loading.
 
-Loading never silently overwrites: if figures.csv is already in the workspace,
-load_work refuses unless replace=True (the --replace option)."""
+Loading never silently overwrites the team's work: if figures.csv already has a
+row that is not a starter photo, load_work refuses unless replace=True (the
+--replace option). A workspace that only ran setup (starter rows) loads freely."""
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from .figures import read_figures
 from .paths import Workspace
 
 WORK_ITEMS = ("photos", "figures.csv", "results", "team.txt")
@@ -27,8 +29,8 @@ def save_work(ws: Workspace, out: Path) -> Path:
 
 
 def load_work(ws: Workspace, zip_path: Path, replace: bool = False) -> int:
-    if ws.figures_csv.exists() and not replace:
-        raise ValueError("your work is already loaded here; use --replace to overwrite it with the zip")
+    if not replace and any(r["source"] != "starter" for r in read_figures(ws.figures_csv)):
+        raise ValueError("your team's work is already loaded here; use --replace to overwrite it with the zip")
     with zipfile.ZipFile(zip_path) as z:
         names = [n for n in z.namelist() if not n.endswith("/")]
         for n in names:

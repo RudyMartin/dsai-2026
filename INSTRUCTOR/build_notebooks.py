@@ -11,10 +11,20 @@ REPO_URL = "https://github.com/rudymartin/dsai-2026.git"
 
 
 def run_me_first(load_work: bool) -> str:
-    load = ("from google.colab import files\n"
+    load = ("import shlex\n"
+            "from google.colab import files\n"
             "print('Choose your team_work.zip from last time')\n"
-            "for name in files.upload():\n"
-            "    !python SCRIPTS/camp.py load \"$name\"\n") if load_work else ""
+            "# Uploads go to their own folder, so the camp files are never touched\n"
+            "os.makedirs('/content/uploads', exist_ok=True)\n"
+            "os.chdir('/content/uploads')\n"
+            "try:\n"
+            "    uploaded = files.upload()\n"
+            "finally:\n"
+            "    os.chdir('/content/camp')\n"
+            "if uploaded:\n"
+            "    for n in uploaded:\n"
+            "        zip_path = shlex.quote(f'/content/uploads/{n}')\n"
+            "        !python SCRIPTS/camp.py load {zip_path}\n") if load_work else ""
     return (
         "# ▶️ Run me first — sets everything up. Only change TEAM.\n"
         "TEAM = \"red\"  # ✏️ change me: your team name\n"
@@ -53,9 +63,12 @@ PHOTOS_AND_CHECK = [
      "    uploaded = files.upload()\n"
      "finally:\n"
      "    os.chdir('/content/camp')\n"
-     "names = ' '.join(shlex.quote(f'/content/uploads/{n}') for n in uploaded)\n"
-     "!python SCRIPTS/camp.py add-photos --figure \"$FIGURE\" --class \"$CLASS\" {names}\n"
-     "!rm -f {names}\n"
+     "if uploaded:\n"
+     "    names = ' '.join(shlex.quote(f'/content/uploads/{n}') for n in uploaded)\n"
+     "    !python SCRIPTS/camp.py add-photos --figure \"$FIGURE\" --class \"$CLASS\" {names}\n"
+     "    !rm -f {names}\n"
+     "else:\n"
+     "    print(\"No photos chosen. Run this cell again and pick your photos.\")\n"
      "!python SCRIPTS/camp.py check\n"),
     ("code", SAVE_CELL),
 ]
@@ -91,7 +104,7 @@ PY101_AND_API = [
                  "An **API** is a web address that answers with data instead of a page."),
     ("code", "import requests\n\nurl = \"https://api.openverse.org/v1/images/\"\n"
              "params = {\"q\": \"lego boba fett\", \"license\": \"cc0,by\", \"page_size\": 5}  # ✏️ change me\n\n"
-             "response = requests.get(url, params=params)\nprint(response.status_code)  # 200 means OK\n\n"
+             "response = requests.get(url, params=params, timeout=10)\nprint(response.status_code)  # 200 means OK\n\n"
              "data = {\"results\": []}  # stays empty if the website says no\n"
              "if response.status_code != 200:\n"
              "    print(\"The website said no (status\", response.status_code, \"). Wait a minute and run this cell again.\")\n"

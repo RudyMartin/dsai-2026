@@ -1384,9 +1384,9 @@ git tag -a v2026.0 -m "Plan 1: camp foundation + Day 1" && git push origin v2026
 - [ ] **Step 2: Smoke test in a real Colab session (Rudy or an instructor)**
 
 Open each notebook from GitHub in Colab (`https://colab.research.google.com/github/rudymartin/dsai-2026/blob/v2026.0/NOTEBOOKS/<name>`), and:
-1. `day1_photos_and_check`: run cell 1 → expect "Packages: all camp versions OK" (any `WARNING` line means a pin must change to Colab's version: update `requirements.txt`, re-tag). Run cell 2 twice with 2–3 phone photos each (one figure per run) → expect "Added N photo(s)". Run cell 3 → `team_work.zip` downloads.
+1. `day1_photos_and_check`: first record Colab's `python --version` and the output of `pip list | grep -iE "requests|numpy|pandas|matplotlib|pillow"`. Run cell 1 → expect "Packages: all camp versions OK"; FAIL if cell 1's pip output contains any `ERROR` or a "restart session" prompt (then fix the pins in `requirements.txt` to Colab's versions and re-tag). Run cell 2 twice with 2–3 phone photos each (one figure per run), including one iPhone photo in HEIC format (confirm the HEIC hint appears for it) → expect "Added N photo(s)". Run cell 3 → `team_work.zip` downloads.
 2. Restart the runtime, run cell 1 of the same notebook again → still works (spec: re-running cell 1 is safe).
-3. `day1_python101_and_api`: run all → the API cell prints `200` and up to 5 titles.
+3. `day1_python101_and_api`: run all → the API cell prints `200` and up to 5 titles; the CSV cell (pandas `read_csv`) imports and runs fine.
 
 - [ ] **Step 3: Record the result**
 

@@ -38,7 +38,11 @@ def cmd_add_photos(ws, a):
     res = add_photos(ws, [Path(f) for f in a.files], a.figure, a.cls, team)
     print(f"Added {len(res.added)} photo(s) of {a.figure} to {a.cls}.")
     for s in res.skipped:
-        print(f"  skipped (not a photo we can read): {s}")
+        if s.lower().endswith((".heic", ".heif")):
+            print("  skipped (iPhone HEIC format — export as JPEG, or set iPhone Settings > "
+                  f"Camera > Formats > Most Compatible): {s}")
+        else:
+            print(f"  skipped (not a photo we can read): {s}")
     return 0 if res.added else 1
 
 

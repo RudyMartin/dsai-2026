@@ -1,4 +1,6 @@
 name: tests
+permissions:
+  contents: read
 on:
   push:
   pull_request:
@@ -9,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - run: pip install -r requirements-dev.txt
       # Build + upload also act as a smoke test that the builder runs; keep them.
       - run: python INSTRUCTOR/build_notebooks.py /tmp/nb

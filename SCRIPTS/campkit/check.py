@@ -8,7 +8,7 @@ import csv
 import hashlib
 from dataclasses import dataclass, field
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 
 from .figures import read_figures
 from .paths import CLASSES, Workspace
