@@ -146,6 +146,23 @@ No Google Drive mounting, no Secrets panel, no menu settings. The team's work tr
 
 Every track ends in one **decisions CSV** with a track-specific column set (Section 7), so a single scorer handles all four tracks and both modes.
 
+### 4b. Sorter station: camera and verification layer (planned for Plan 3)
+
+Note added 2026-12-11; to be designed in the Plan 3 spec, not built in Plan 1.
+
+The instructor-managed sorter stations will reuse **`NextShiftConsulting/rsct-vision`** (Go; a fork of Percepta, MPL-2.0) for the parts that run next to the robot:
+
+| Use | From rsct-vision | Notes |
+|---|---|---|
+| Station camera capture | `internal/camera` (webcam via Linux video devices) | Linux stations only (Pi or Linux laptop); a Mac station needs another capture path |
+| Checking the robot | the observe / assert pattern (`pkg/vision.Driver`, assertions) | a new observation type, "figure in bin N", so every sort can be verified (bench test before camp, Day 5 challenge); the existing LED/display logic is not reused as-is |
+| Optional "small model vs giant model" lesson | the vision driver backed by a large vision model | instructor-only, run through `r-swarm-auth`; students never handle the API key; compares the team's own trained model with a general-purpose vision model on the same challenge photos |
+
+Boundaries:
+- Students' work stays in Colab (Python). rsct-vision runs only on sorter stations, which the instructor builds from the release tag.
+- The team's model still makes the sorting decision (`camp sort`); rsct-vision captures frames and verifies outcomes, it does not replace the classifier.
+- MPL-2.0: changes to rsct-vision's own files stay under MPL-2.0; camp code that calls it keeps the camp licence (MIT).
+
 ---
 
 ## 5. Five-day plan
