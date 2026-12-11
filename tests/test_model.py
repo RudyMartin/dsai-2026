@@ -29,3 +29,23 @@ def test_saved_model_reloads_and_predicts_the_same(tmp_path):
     m.save(path)
     again = keras.models.load_model(path)
     assert np.allclose(m.predict(x, verbose=0), again.predict(x, verbose=0), atol=1e-5)
+
+
+def test_augmentation_is_off_when_predicting_and_on_when_training():
+    m = tiny()
+    rng = np.random.default_rng(1)
+    x = rng.uniform(0, 255, (1, 96, 96, 3)).astype(np.float32)   # not symmetric, so a flip changes it
+    first = m.predict(x, verbose=0)
+    assert np.allclose(first, m.predict(x, verbose=0), atol=1e-6)        # predicting is repeatable
+    trained = [np.asarray(m(x, training=True)) for _ in range(3)]
+    assert any(not np.allclose(t, first, atol=1e-6) for t in trained)    # training mode changes things
+
+
+def test_pixels_are_scaled_to_minus_one_one_and_compile_settings():
+    import keras
+    m = tiny()
+    scale = next(l for l in m.layers if isinstance(l, keras.layers.Rescaling))
+    out = np.asarray(scale(np.array([[0.0, 255.0]], np.float32)))
+    assert np.allclose(out, [[-1.0, 1.0]])
+    assert float(m.optimizer.learning_rate) == 1e-4
+    assert m.loss == "sparse_categorical_crossentropy"
