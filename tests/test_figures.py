@@ -9,7 +9,7 @@ def row(photo, fid="F001", cls="droids"):
 
 def test_columns_match_spec():
     assert COLUMNS == ["photo", "figure_id", "class", "source", "team", "sw_id", "notes"]
-    assert SOURCES == ("starter", "team", "lot", "gem")
+    assert SOURCES == ("starter", "team", "lot", "gem", "web")
 
 
 def test_missing_file_reads_as_empty(tmp_path):

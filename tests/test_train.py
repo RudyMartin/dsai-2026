@@ -20,6 +20,7 @@ def test_train_writes_model_report_predictions_and_chart(tmp_path):
         assert (out / name).is_file(), name
     rep = json.loads((out / "train_report.json").read_text())
     assert rep["classes"] == list(CLASSES) and rep["split"] == "figure"
+    assert "balanced_accuracy" not in rep and "test_set" not in rep     # students: unchanged report
     assert len(rep["confusion"]) == 5 and all(len(row) == 5 for row in rep["confusion"])
     assert sum(map(sum, rep["confusion"])) == r.n_test == rep["n_test"]
     assert 0.0 <= r.accuracy <= 1.0
@@ -213,3 +214,109 @@ def test_train_fails_fast_before_fit_when_a_split_has_no_rows(tmp_path, monkeypa
     with pytest.raises(ValueError, match="need photos in both train and test"):
         train(ws, **TINY)
     assert fits == []
+
+
+# ---- instructor model: the frozen, balanced test set ----
+
+def frozen_test_set_team(tmp_path):
+    """Per class: 1 starter + 4 web figures, 2 photos each. The frozen test set takes the
+    starter figure and one web figure per class; 3 web figures per class are left to train on."""
+    from campkit.setup import setup
+    from campkit.testset import build_balanced_test_set, write_test_set
+    from campkit.webphotos import add_web_photos
+    from test_webphotos import fake_repo
+    repo = fake_repo(tmp_path, n_starter=1, n_web=4)
+    ws = Workspace(tmp_path / "work")
+    setup(ws, repo, "instructor")
+    add_web_photos(ws, repo)
+    path = tmp_path / "test_set.csv"
+    write_test_set(path, build_balanced_test_set(repo, per_class=2))
+    return ws, path
+
+
+def _listed_and_test_figure_photos(ws, path):
+    from pathlib import Path
+    from campkit.figures import figure_key, read_figures
+    from campkit.testset import read_test_set
+    listed_rows = read_test_set(path)
+    rows = read_figures(ws.figures_csv)
+    listed = set()
+    for t in listed_rows:
+        if t["source"] == "starter":
+            want = f"photos/{t['class']}/starter_{Path(t['photo']).name}"
+            listed |= {r["photo"] for r in rows if r["photo"] == want}
+        else:
+            listed |= {r["photo"] for r in rows
+                       if r["notes"] == f"from {t['photo']}" and figure_key(r) == t["figure_key"]}
+    keys = {t["figure_key"] for t in listed_rows}
+    test_figure_photos = {r["photo"] for r in rows if figure_key(r) in keys}
+    return listed, test_figure_photos, {r["photo"] for r in rows}
+
+
+def test_frozen_test_set_tests_exactly_the_listed_photos(tmp_path):
+    ws, path = frozen_test_set_team(tmp_path)
+    listed, test_figure_photos, _ = _listed_and_test_figure_photos(ws, path)
+    assert len(listed) == 10 and len(test_figure_photos) == 20     # 2 photos per test figure
+    r = train(ws, test_set=path, **TINY)
+    with (ws.results_dir / "test_predictions.csv").open() as f:
+        predicted = [row["photo"] for row in csv.DictReader(f)]
+    assert sorted(predicted) == sorted(listed)
+    assert r.n_test == 10
+
+
+def test_frozen_test_set_keeps_every_photo_of_a_test_figure_out_of_training(tmp_path, monkeypatch):
+    import keras
+    import campkit.train as T
+    ws, path = frozen_test_set_team(tmp_path)
+    listed, test_figure_photos, all_photos = _listed_and_test_figure_photos(ws, path)
+    fit_calls, loaded = [], {}
+    real_tv, real_arrays, real_fit = T.load_train_val, T.load_arrays, keras.Model.fit
+
+    def spy_tv(*a, **k):
+        out = real_tv(*a, **k)
+        loaded["train_photos"], loaded["val_photos"] = list(out[2]), list(out[5])
+        return out
+
+    def spy_arrays(ws_, split, *a, **k):
+        out = real_arrays(ws_, split, *a, **k)
+        if split == "test":
+            loaded["test_photos"] = list(out[2])
+        return out
+
+    def spy_fit(self, *a, **k):
+        x = a[0] if a else k["x"]
+        fit_calls.append({"n_x": len(x), "validation_data": k.get("validation_data")})
+        return real_fit(self, *a, **k)
+
+    monkeypatch.setattr(T, "load_train_val", spy_tv)
+    monkeypatch.setattr(T, "load_arrays", spy_arrays)
+    monkeypatch.setattr(keras.Model, "fit", spy_fit)
+    r = train(ws, test_set=path, **TINY)
+
+    assert len(fit_calls) == 1
+    assert fit_calls[0]["n_x"] == r.n_train == len(loaded["train_photos"])
+    assert fit_calls[0]["validation_data"] is not None
+    assert len(fit_calls[0]["validation_data"][0]) == r.n_val == len(loaded["val_photos"]) > 0
+    seen = set(loaded["train_photos"]) | set(loaded["val_photos"])
+    assert not seen & test_figure_photos                      # no photo of a test figure, listed or not
+    assert seen == all_photos - test_figure_photos            # everything else trains (or validates)
+    assert set(loaded["test_photos"]) == listed
+
+
+def test_frozen_test_set_reports_balanced_accuracy(tmp_path):
+    ws, path = frozen_test_set_team(tmp_path)
+    r = train(ws, test_set=path, **TINY)
+    rep = _report(ws)
+    assert rep["test_set"] is True
+    assert set(rep["per_class"]) == set(CLASSES)
+    scores = [v for v in rep["per_class"].values() if v is not None]
+    assert len(scores) == 5
+    assert rep["balanced_accuracy"] == pytest.approx(sum(scores) / len(scores))
+    assert r.balanced_accuracy == pytest.approx(rep["balanced_accuracy"])
+    assert "starter_accuracy" not in rep
+
+
+def test_frozen_test_set_cannot_be_combined_with_the_leakage_trap(tmp_path):
+    ws, path = frozen_test_set_team(tmp_path)
+    with pytest.raises(ValueError, match="test set"):
+        train(ws, test_set=path, by_photo=True, **TINY)

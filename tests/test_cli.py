@@ -188,6 +188,32 @@ def test_export_after_training_makes_the_zip(tmp_path):
     assert (work / "results" / "model_for_station.zip").is_file()
 
 
+def test_add_web_photos_from_the_cli_prints_counts_and_check_passes(tmp_path):
+    work = tmp_path / "work"
+    assert camp(work, "setup", "--team", "instructor").returncode == 0
+    r = camp(work, "add-web-photos")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "added:" in r.stdout and "skipped_starter_fig_num:" in r.stdout
+    assert "Traceback" not in r.stderr
+    r = camp(work, "check")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_build_test_set_then_train_with_it_tiny_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    out = tmp_path / "testset" / "test_set.csv"
+    r = camp(work, "build-test-set", "--out", str(out))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.is_file()
+    r = camp(work, "train", "--tiny", "--epochs", "1", "--test-set", str(out))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Balanced accuracy" in r.stdout and "Traceback" not in r.stderr
+    rep = json.loads((work / "results" / "train_report.json").read_text())
+    assert rep["test_set"] is True and "balanced_accuracy" in rep
+
+
 def test_threshold_before_training_says_train_first(tmp_path):
     work = tmp_path / "work"
     camp(work, "setup", "--team", "red")
