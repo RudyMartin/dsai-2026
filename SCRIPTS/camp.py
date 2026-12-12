@@ -6,6 +6,8 @@
     python SCRIPTS/camp.py check
     python SCRIPTS/camp.py train [--epochs N]
     python SCRIPTS/camp.py threshold [--set T]
+    python SCRIPTS/camp.py export
+    python SCRIPTS/camp.py use-instructor-model
     python SCRIPTS/camp.py save --out team_work.zip
     python SCRIPTS/camp.py load [--replace] team_work.zip
 
@@ -23,6 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "SCRIPTS"))
 
 from campkit.check import check                      # noqa: E402
+from campkit.export import export_model, use_instructor_model  # noqa: E402
 from campkit.paths import CLASSES, Workspace         # noqa: E402
 from campkit.photos import add_photos                # noqa: E402
 from campkit.setup import setup                      # noqa: E402
@@ -103,6 +106,17 @@ def cmd_threshold(ws, a):
     return 0
 
 
+def cmd_export(ws, a):
+    print(f"Saved: {export_model(ws)} — give this file to your instructor for the sorter station")
+    return 0
+
+
+def cmd_use_instructor_model(ws, a):
+    use_instructor_model(ws)
+    print("Using the instructor's model. Next: camp threshold, then camp export.")
+    return 0
+
+
 def cmd_save(ws, a):
     print(f"Saved: {save_work(ws, Path(a.out))}")
     return 0
@@ -135,6 +149,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("threshold", help="choose when your model says Not sure")
     s.add_argument("--set", type=float, help="save this threshold (between 0 and 1)")
     s.set_defaults(run=cmd_threshold)
+    sub.add_parser("export", help="pack your model for the sorter station").set_defaults(run=cmd_export)
+    sub.add_parser("use-instructor-model", help="Day 2 fallback: use the instructor's model").set_defaults(
+        run=cmd_use_instructor_model)
     s = sub.add_parser("save", help="save your work as one zip")
     s.add_argument("--out", default="team_work.zip")
     s.set_defaults(run=cmd_save)
