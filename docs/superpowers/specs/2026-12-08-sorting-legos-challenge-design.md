@@ -204,7 +204,7 @@ No Google Drive mounting, no Secrets panel, no menu settings. The team's work tr
 | `camp setup` | Colab cell 1 | — | camp data + lookup in place, environment version check | nothing |
 | `camp add-photos` | Colab | photos uploaded from phones / ESP32-cam (one zip or multi-select) | photos filed into class folders, rows added to `figures.csv` | setup |
 | `camp check` | Colab | class folders + `figures.csv` | counts per class, problems found, by-figure train/test split | setup |
-| `camp train` | Colab (GPU) | split | model file, accuracy, confusion matrix | check |
+| `camp train` | Colab (GPU) | split | model file, accuracy, confusion matrix. Student defaults: 10 epochs, early-stopping patience 3, learning rate 1e-3, balanced class weights, validation figures taken from the training figures of classes with 3+ figures | check |
 | `camp threshold` | Colab | model + test split | coverage vs. accuracy for thresholds 0.5–0.95; chosen threshold saved | train |
 | `camp export` | Colab | model + threshold | `model_for_station.zip` (handed to the instructor) | threshold |
 | `camp live` | sorter station | camera (ESP32-cam, webcam, or image folder) | live class + confidence on screen | station has the team's model |

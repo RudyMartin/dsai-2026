@@ -4,7 +4,7 @@
 
 **Goal:** Teams train, read and export their minifigure classifier in Colab (`camp train`, `camp threshold`, `camp export`, `camp use-instructor-model`), through three Day 2 notebooks, on the same pinned environment as Day 1.
 
-**Architecture:** Reuse the 2024 camp's MobileNetV2 transfer-learning recipe (`dsai-2024/MVPS/Camp-Rock-Paper-Scissors/model_tune/tf_transfer_learning_MobileNetV2.ipynb`): pad to a white square, resize to 224, light augmentation, frozen MobileNetV2 base, `GlobalAveragePooling2D → Dense(128, relu) → Dropout(0.5) → softmax`, Adam 1e-4, early stopping, confusion matrix. Modernised for Keras 3 (Colab's Keras 3.15.1 has no `ImageDataGenerator`): augmentation and pixel scaling are layers **inside** the model, so the saved `.keras` file takes raw 0–255 photos and the sorter station needs no preprocessing code. Photos load into NumPy arrays (a few hundred photos fit in memory easily), which keeps the code readable for students. Each new piece is a small `campkit` module behind one `camp` command; notebooks stay 3-cell wrappers.
+**Architecture:** Reuse the 2024 camp's MobileNetV2 transfer-learning recipe (`dsai-2024/MVPS/Camp-Rock-Paper-Scissors/model_tune/tf_transfer_learning_MobileNetV2.ipynb`): pad to a white square, resize to 224, light augmentation, frozen MobileNetV2 base, `GlobalAveragePooling2D → Dense(128, relu) → Dropout(0.5) → softmax`, Adam 1e-3, early stopping, confusion matrix. Modernised for Keras 3 (Colab's Keras 3.15.1 has no `ImageDataGenerator`): augmentation and pixel scaling are layers **inside** the model, so the saved `.keras` file takes raw 0–255 photos and the sorter station needs no preprocessing code. Photos load into NumPy arrays (a few hundred photos fit in memory easily), which keeps the code readable for students. Each new piece is a small `campkit` module behind one `camp` command; notebooks stay 3-cell wrappers.
 
 **Tech Stack:** Python 3.13, TensorFlow 2.21.0 / Keras 3.15.1 (Colab's preinstalled versions), NumPy, Pillow, matplotlib, pytest, GitHub Actions, Colab.
 
@@ -339,7 +339,7 @@ def load_arrays(ws: Workspace, split: str, size: int = IMAGE_SIZE, by_photo: boo
 
 **Interfaces:**
 - Consumes: `CLASSES`.
-- Produces: `build_model(weights: str | None = "imagenet", size: int = 224, alpha: float = 1.0, seed: int = 42) -> keras.Model` — input raw 0–255 RGB `(size, size, 3)`, output softmax over 5 classes; base frozen; compiled with Adam(1e-4), `sparse_categorical_crossentropy`, `accuracy`.
+- Produces: `build_model(weights: str | None = "imagenet", size: int = 224, alpha: float = 1.0, seed: int = 42) -> keras.Model` — input raw 0–255 RGB `(size, size, 3)`, output softmax over 5 classes; base frozen; compiled with Adam(1e-3), `sparse_categorical_crossentropy`, `accuracy`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -411,7 +411,7 @@ def build_model(weights="imagenet", size: int = 224, alpha: float = 1.0, seed: i
     x = layers.Dropout(0.5)(x)
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
     model = keras.Model(inputs, outputs, name="minifig_sorter")
-    model.compile(optimizer=keras.optimizers.Adam(1e-4),
+    model.compile(optimizer=keras.optimizers.Adam(1e-3),
                   loss="sparse_categorical_crossentropy", metrics=["accuracy"])
     return model
 ```
@@ -892,7 +892,7 @@ def use_instructor_model(ws: Workspace, download=_download) -> Path:
         {"accuracy": None, "split": "instructor", "classes": list(CLASSES), "camp_tag": CAMP_TAG}, indent=1))
     return dest
 ```
-`SCRIPTS/camp.py`: `cmd_export` prints `Saved: <zip> — give this file to your instructor for the sorter station`; `cmd_use_instructor_model` prints `Using the instructor's model. Next: camp threshold, then camp export.`; both parsers; docstring updated. CLI test: `camp export` before training exits 1 with "train first", no Traceback; after `train --tiny`, `camp export` exits 0 and the zip exists.
+`SCRIPTS/camp.py`: `cmd_export` prints `Saved: <zip> — give this file to your instructor for the sorter station`; `cmd_use_instructor_model` prints `Using the instructor's model. Next: camp export (the station uses threshold 0.7; camp threshold needs a model you trained yourself)` (the threshold shown is the saved one, 0.7 by default); both parsers; docstring updated. CLI test: `camp export` before training exits 1 with "train first", no Traceback; after `train --tiny`, `camp export` exits 0 and the zip exists.
 
 - [ ] **Step 4: Push and confirm CI passes.**
 
@@ -1076,7 +1076,7 @@ on:
     branches: [main]
     tags: ["v*"]
 jobs:
-  starter:
+  instructor-model:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1087,16 +1087,30 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements.txt
-      - name: Train on the starter set with pretrained weights
+      - name: Train the instructor model (starter + web photos), scored on the frozen test set
         run: |
+          set -o pipefail
           python SCRIPTS/camp.py --work /tmp/w setup --team instructor
+          python SCRIPTS/camp.py --work /tmp/w add-web-photos
           python SCRIPTS/camp.py --work /tmp/w check
           start=$SECONDS
-          python SCRIPTS/camp.py --work /tmp/w train --epochs 15 2>&1 | tee /tmp/train.log
+          python SCRIPTS/camp.py --work /tmp/w train --epochs 40 --patience 5 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
           echo $((SECONDS - start)) > /tmp/train_seconds
-      - name: Must beat chance (20%) and finish within 10 minutes of training
+      - name: Must beat chance (20%) on balanced accuracy, test all 20 photos, and finish within 10 minutes
         run: |
-          python -c "import json; a=json.load(open('/tmp/w/results/train_report.json'))['accuracy']; print('accuracy', a); assert a > 0.2"
+          python -c "
+          import json
+          r = json.load(open('/tmp/w/results/train_report.json'))
+          print('balanced_accuracy', r['balanced_accuracy'])
+          for c, v in r['per_class'].items():
+              print(f'  {c} accuracy', v)
+          print('n_train', r['n_train'], 'n_val', r['n_val'], 'n_test', r['n_test'], 'n_dropped', r['n_dropped'])
+          print('epochs_run', r['epochs_run'], 'patience', r['patience'], 'class_weights', r['class_weights'])
+          print('last epoch', open('/tmp/w/results/history.csv').read().splitlines()[-1])
+          assert r['test_set'] is True
+          assert r['balanced_accuracy'] > 0.2
+          assert r['n_test'] == 20, r['n_test']
+          "
           echo "seconds: $(cat /tmp/train_seconds)"
           test "$(cat /tmp/train_seconds)" -lt 600
       - run: cp /tmp/w/results/model.keras /tmp/instructor_model.keras
@@ -1107,20 +1121,25 @@ jobs:
             /tmp/instructor_model.keras
             /tmp/w/results/train_report.json
             /tmp/w/results/confusion.png
+            /tmp/w/results/test_predictions.csv
+            /tmp/w/results/history.csv
+            /tmp/train.log
 ```
-Push; trigger with `gh workflow run train-smoke.yml --ref plan2-train`; confirm success and record accuracy and seconds.
+The instructor model trains on the starter set plus the open-licensed web photos (`add-web-photos`, de-duplicated by image content) and is scored on the frozen, balanced test set (`DATA/test_set.csv`, 4 figures per class, built by the `tests` workflow's `test_set` artifact). The artifact `instructor_model` holds `instructor_model.keras` and `w/results/` (`train_report.json`, `confusion.png`, `test_predictions.csv`, `history.csv`) and `train.log`.
 
-- [ ] **Step 2: PR, merge, tag, attach the instructor model**
-```bash
-gh pr create --base main --head plan2-train --title "Plan 2: training (Day 2)" --body "<summary, CI run ids, smoke accuracy/time>"
-# after review + owner's go:
-gh pr merge <n> --merge
-git switch main && git pull --ff-only
-git tag -a v2026.1 -m "Plan 2: training (Day 2)" && git push origin v2026.1
-RUN=$(gh run list --workflow train-smoke.yml --branch main --limit 1 --json databaseId --jq '.[0].databaseId')
-gh run download "$RUN" -n instructor_model -D /tmp/im
-gh release create v2026.1 /tmp/im/instructor_model.keras --title "v2026.1 — Day 2 training" --notes "Instructor fallback model trained on the starter set (accuracy in train_report.json)."
-```
+`workflow_dispatch` only works once the file is on the default branch, so to smoke-test on a branch before merging: add the branch to `push: branches:` in a separate commit ("ci: temporary <branch> trigger for the final smoke"), push, confirm success and record balanced accuracy, per-class accuracy, n_test and seconds, then remove it in its own commit ("ci: remove the temporary <branch> trigger").
+
+- [ ] **Step 2: Release checklist** (after review and the owner's go)
+1. Merge the PR (`gh pr merge <n> --merge`).
+2. Wait for `tests` and `train-smoke` to pass on the merge SHA:
+   `git switch main && git pull --ff-only && SHA=$(git rev-parse HEAD)`, then `gh run list --commit "$SHA" --json databaseId,workflowName,event,status,conclusion` and `gh run watch <id> --exit-status` for each.
+3. Read that run's `train_report.json` (`gh run download <id> -n instructor_model -D /tmp/im`, then `/tmp/im/w/results/train_report.json`): `n_test` must be 20; note `balanced_accuracy` and `per_class`.
+4. Re-check the pins in `requirements.txt` against [googlecolab/backend-info](https://github.com/googlecolab/backend-info) (`pip-freeze.gpu.txt`); a mismatch means a new pin PR first, not a tag.
+5. Tag that SHA: `git tag -a v2026.1 "$SHA" -m "Plan 2: training (Day 2)" && git push origin v2026.1`.
+6. Pick the instructor-model run by commit, event push and status success (not "the latest run on main"):
+   `RUN=$(gh run list --workflow train-smoke.yml --commit "$SHA" --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')`, then `gh run download "$RUN" -n instructor_model -D /tmp/im && cd /tmp/im && cp w/results/train_report.json .`
+7. `gh release create v2026.1 instructor_model.keras train_report.json --verify-tag --title "v2026.1 — Day 2 training" --notes "<honest notes>"`. The notes say what it was trained on (the starter set plus the open-licensed web photos, de-duplicated by image content; the frozen test set's 20 photos held out by figure), its balanced accuracy and per-class accuracy on the frozen test set, and that droids is the weak class (a team should not expect the fallback to sort droids well).
+
 Then confirm `INSTRUCTOR_MODEL_URL` resolves: `curl -sIL https://github.com/RudyMartin/dsai-2026/releases/download/v2026.1/instructor_model.keras | grep -m1 -E "^HTTP/.* 200"`.
 
 - [ ] **Step 3: Colab smoke test (owner or instructor)** — open each Day 2 notebook from the tag, load a Day 1 `team_work.zip`:

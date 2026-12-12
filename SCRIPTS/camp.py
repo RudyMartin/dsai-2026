@@ -34,7 +34,7 @@ from campkit.export import export_model, use_instructor_model  # noqa: E402
 from campkit.paths import CLASSES, Workspace         # noqa: E402
 from campkit.photos import add_photos                # noqa: E402
 from campkit.setup import setup                      # noqa: E402
-from campkit.threshold import read_predictions, save_threshold, threshold_table  # noqa: E402
+from campkit.threshold import load_config, read_predictions, save_threshold, threshold_table  # noqa: E402
 from campkit.workzip import load_work, save_work     # noqa: E402
 
 
@@ -139,7 +139,8 @@ def cmd_use_instructor_model(ws, a):
     use_instructor_model(ws)
     if (ws.results_dir / "model_team_backup.keras").exists():
         print("Your own model is saved as results/model_team_backup.keras")
-    print("Using the instructor's model. Next: camp threshold, then camp export.")
+    print(f"Using the instructor's model. Next: camp export (the station uses threshold "
+          f"{load_config(ws)['threshold']}; camp threshold needs a model you trained yourself)")
     return 0
 
 
@@ -151,6 +152,19 @@ def cmd_save(ws, a):
 def cmd_load(ws, a):
     print(f"Loaded {load_work(ws, Path(a.file), replace=a.replace)} file(s).")
     return 0
+
+
+def whole_number_at_least_1(flag):
+    """argparse type for --epochs / --patience: a plain-English error instead of a crash later."""
+    def parse(text):
+        try:
+            n = int(text)
+        except ValueError:
+            n = 0
+        if n < 1:
+            raise argparse.ArgumentTypeError(f"{flag} must be a whole number of at least 1 (got {text!r})")
+        return n
+    return parse
 
 
 def main(argv=None) -> int:
@@ -168,8 +182,8 @@ def main(argv=None) -> int:
     s.set_defaults(run=cmd_add_photos)
     sub.add_parser("check", help="is the data ready to train?").set_defaults(run=cmd_check)
     s = sub.add_parser("train", help="train your model (takes a few minutes)")
-    s.add_argument("--epochs", type=int, default=10)
-    s.add_argument("--patience", type=int, default=3,
+    s.add_argument("--epochs", type=whole_number_at_least_1("--epochs"), default=10)
+    s.add_argument("--patience", type=whole_number_at_least_1("--patience"), default=3,
                    help="stop after this many epochs without a better validation score")
     s.add_argument("--by-photo", action="store_true", help="Day 2 stretch: the leakage trap")
     s.add_argument("--tiny", action="store_true", help="quick test run without pretrained weights")

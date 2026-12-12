@@ -54,24 +54,38 @@ def _is_instructor_report(report: Path) -> bool:
         return False
 
 
+# The team's own results, moved aside together; the model goes last, so an interrupted backup
+# still leaves the team model in place and a second run finishes the job.
+TEAM_BACKUPS = (("train_report.json", "train_report_team_backup.json"),
+                ("test_predictions.csv", "test_predictions_team_backup.csv"),
+                ("confusion.png", "confusion_team_backup.png"),
+                ("model.keras", "model_team_backup.keras"))
+
+
 def use_instructor_model(ws: Workspace, download=_download) -> Path:
-    """Swap in the instructor's model. A team's own model is kept as *_team_backup.*
-    (only after the download has fully succeeded)."""
+    """Swap in the instructor's model. A team's own model, report, test predictions and chart
+    are kept as *_team_backup.* (only after the download has fully succeeded), so camp threshold
+    never shows the team's table for the instructor's model. The instructor report is written
+    (tmp file + os.replace) before the model is swapped in, so the instructor model never sits
+    next to a team report."""
     ws.ensure()
     res = ws.results_dir
     dest = res / "model.keras"
+    report = res / "train_report.json"
     fresh = res / "model_instructor.keras.tmp"
+    report_tmp = res / "train_report.json.tmp"
     try:
         download(INSTRUCTOR_MODEL_URL, fresh)
-        report = res / "train_report.json"
         if dest.exists() and not _is_instructor_report(report):    # never overwrite a backup with the instructor's own model
-            os.replace(dest, res / "model_team_backup.keras")
-            if report.exists():
-                os.replace(report, res / "train_report_team_backup.json")
+            for name, backup in TEAM_BACKUPS:
+                if (res / name).exists():
+                    os.replace(res / name, res / backup)
+        report_tmp.write_text(json.dumps(
+            {"accuracy": None, "split": "instructor", "validation_used": False, "n_val": 0,
+             "classes": list(CLASSES), "camp_tag": CAMP_TAG}, indent=1))
+        os.replace(report_tmp, report)
         os.replace(fresh, dest)
     finally:
         fresh.unlink(missing_ok=True)
-    (ws.results_dir / "train_report.json").write_text(json.dumps(
-        {"accuracy": None, "split": "instructor", "validation_used": False, "n_val": 0,
-         "classes": list(CLASSES), "camp_tag": CAMP_TAG}, indent=1))
+        report_tmp.unlink(missing_ok=True)
     return dest

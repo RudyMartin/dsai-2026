@@ -12,6 +12,8 @@ from .dataset import load_arrays, load_train_val, read_split
 from .figures import figure_key, read_figures
 from .paths import CLASSES, Workspace
 
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent     # the "from DATA/web/..." paths start here
+
 
 @dataclass
 class TrainResult:
@@ -52,30 +54,58 @@ def _workspace_id(r: dict, key: str):
     return None
 
 
-def _apply_test_set(ws: Workspace, test_set: Path) -> int:
+def _image_hashes(ws: Workspace, fig: dict, photo: str, repo_root: Path) -> set:
+    """sha1s of the bytes behind one workspace photo: the workspace file itself and, for a web
+    photo, its repo source ("from <path>"). camp add-photos re-encodes, so a web photo's
+    workspace bytes differ from its repo bytes; holding both lets repo copies match repo copies
+    and workspace copies match workspace copies."""
+    from .webphotos import file_sha1
+    out = set()
+    if (ws.root / photo).is_file():
+        out.add(file_sha1(ws.root / photo))
+    notes = fig.get("notes") or ""
+    if fig.get("source") == "web" and notes.startswith("from "):
+        src = Path(repo_root) / notes[len("from "):]
+        if src.is_file():
+            out.add(file_sha1(src))
+    return out
+
+
+def _apply_test_set(ws: Workspace, test_set: Path, repo_root: Path = REPO_ROOT) -> int:
     """Override camp check's split with the frozen test set, by figure key: the listed photo of
     each test figure is test, every other photo of a test figure is dropped, the rest is train.
     A web photo listed for one figure is also dropped wherever the same image shows another
-    figure. Every listed photo must be in the workspace: a missing one is a ValueError, so the
-    test set never shrinks silently. Rewrites results/split.csv; returns the number of photos dropped."""
+    figure, and so is any photo whose bytes are identical to a listed test photo's (belt and
+    braces behind the web-photo de-duplication). Every listed photo must be in the workspace:
+    a missing one is a ValueError, so the test set never shrinks silently. Rewrites
+    results/split.csv; returns the number of photos dropped."""
     from .testset import read_test_set
     listed = read_test_set(test_set)
     test_keys = {t["figure_key"] for t in listed}
     wanted = {_listed_id(t) for t in listed}
     listed_web = {t["photo"] for t in listed if t["source"] == "web"}
     info = {r["photo"]: r for r in read_figures(ws.figures_csv)}
-    rows, dropped, found = [], 0, set()
+    rows, dropped, found, test_hashes = [], 0, set(), set()
     for r in read_split(ws):
         fig = info.get(r["photo"], {})
         key = figure_key(fig)
         wid = _workspace_id(fig, key)
         if key in test_keys and wid in wanted:
             found.add(wid)
+            test_hashes |= _image_hashes(ws, fig, r["photo"], repo_root)
             rows.append(dict(r, split="test"))
         elif key in test_keys or (wid is not None and wid[0] == "web" and wid[1] in listed_web):
             dropped += 1
         else:
             rows.append(dict(r, split="train"))
+    kept = []
+    for r in rows:                     # a copy of a test photo's bytes, under any other figure
+        if r["split"] == "train" and _image_hashes(ws, info.get(r["photo"], {}), r["photo"],
+                                                   repo_root) & test_hashes:
+            dropped += 1
+        else:
+            kept.append(r)
+    rows = kept
     for t in listed:
         if _listed_id(t) not in found:
             raise ValueError(f"test photo missing from your work folder: {t['photo']} "
