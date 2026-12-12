@@ -25,7 +25,7 @@ jobs:
           python SCRIPTS/camp.py --work /tmp/w add-web-photos
           python SCRIPTS/camp.py --work /tmp/w check
           start=$SECONDS
-          python SCRIPTS/camp.py --work /tmp/w train --epochs 15 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
+          python SCRIPTS/camp.py --work /tmp/w train --epochs 40 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
           echo $((SECONDS - start)) > /tmp/train_seconds
       - name: Must beat chance (20%) on balanced accuracy and finish within 10 minutes of training
         run: |
@@ -36,6 +36,8 @@ jobs:
           for c, v in r['per_class'].items():
               print(f'  {c} accuracy', v)
           print('n_train', r['n_train'], 'n_val', r['n_val'], 'n_test', r['n_test'], 'n_dropped', r['n_dropped'])
+          print('epochs_run', r['epochs_run'], 'class_weights', r['class_weights'])
+          print('last epoch', open('/tmp/w/results/history.csv').read().splitlines()[-1])
           assert r['test_set'] is True
           assert r['balanced_accuracy'] > 0.2
           "

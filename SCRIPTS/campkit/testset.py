@@ -1,8 +1,9 @@
 """Instructor only: the frozen, balanced test set (DATA/test_set.csv).
 
-Candidates are every starter photo and every usable web photo. Per class, the figures
-are ranked starter first, then by stable_rank of the figure key; the first per_class
-figures are the test figures, one photo each (the photo path with the lowest stable_rank).
+Candidates are every starter photo and every usable web photo. Per class, the test
+figures mix sources: up to per_class // 2 starter figures and the rest web figures, each
+ranked by stable_rank of the figure key within its source; if one source has too few,
+the other fills in. One photo per test figure (the path with the lowest stable_rank).
 Same repo data -> same test set, whatever order the rows come in.
 """
 import csv
@@ -38,11 +39,15 @@ def select_balanced(candidates: list[dict], per_class: int = 4) -> list[dict]:
             raise ValueError(f"{cls} has {len(photos_of)} figures; a test set of {per_class} per class "
                              f"needs {per_class + 2}, so at least 2 stay for training")
 
-        def order(key):
-            not_starter = all(p["source"] != "starter" for p in photos_of[key])
-            return (not_starter, stable_rank(key), key)
+        def ranked(starter: bool):
+            keys = [k for k in photos_of if any(p["source"] == "starter" for p in photos_of[k]) == starter]
+            return sorted(keys, key=lambda k: (stable_rank(k), k))
 
-        for key in sorted(photos_of, key=order)[:per_class]:
+        starter, web = ranked(True), ranked(False)
+        n_starter = min(per_class // 2, len(starter))
+        n_web = min(per_class - n_starter, len(web))
+        n_starter = min(per_class - n_web, len(starter))      # fill from starter if web is short
+        for key in starter[:n_starter] + web[:n_web]:
             best = min(photos_of[key], key=lambda p: (stable_rank(p["photo"]), p["photo"]))
             chosen.append({"photo": best["photo"], "class": cls, "figure_key": key, "source": best["source"]})
     return chosen

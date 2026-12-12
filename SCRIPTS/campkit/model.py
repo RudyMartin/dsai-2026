@@ -26,6 +26,6 @@ def build_model(weights="imagenet", size: int = 224, alpha: float = 1.0, seed: i
     x = layers.Dropout(0.5, seed=seed + 3)(x)
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
     model = keras.Model(inputs, outputs, name="minifig_sorter")
-    model.compile(optimizer=keras.optimizers.Adam(1e-4),
+    model.compile(optimizer=keras.optimizers.Adam(1e-3),
                   loss="sparse_categorical_crossentropy", metrics=["accuracy"])
     return model

@@ -29,6 +29,14 @@ class TrainResult:
     n_dropped: int = 0
 
 
+def balanced_class_weights(y) -> dict:
+    """n_train / (n_classes_present * count_c) for each class in the training labels, so a
+    class with few photos counts as much in training as a class with many."""
+    labels, counts = np.unique(np.asarray(y), return_counts=True)
+    n, k = int(counts.sum()), len(labels)
+    return {int(c): n / (k * int(m)) for c, m in zip(labels, counts)}
+
+
 def _listed_id(t: dict):
     if t["source"] == "starter":
         return ("starter", t["class"], Path(t["photo"]).name, t["figure_key"])
@@ -140,10 +148,12 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
     n_val = int(len(x_val))
     validation_used = n_val > 0
     fit_args = dict(validation_data=(x_val, y_val),
-                    callbacks=[keras.callbacks.EarlyStopping(monitor="val_loss", patience=3,
+                    callbacks=[keras.callbacks.EarlyStopping(monitor="val_loss", patience=5,
                                                              restore_best_weights=True)]
                     ) if validation_used else {}
-    history = model.fit(x_tr, y_tr, epochs=epochs, batch_size=min(32, len(x_tr)), verbose=2, **fit_args)
+    class_weight = balanced_class_weights(y_tr)
+    history = model.fit(x_tr, y_tr, epochs=epochs, batch_size=min(32, len(x_tr)), verbose=2,
+                        class_weight=class_weight, **fit_args)
 
     x_te, y_te, p_te = load_arrays(ws, "test", size, by_photo)    # first use of the test figures
     if len(x_te) == 0:
@@ -165,6 +175,7 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
         "classes": list(CLASSES), "n_train": int(len(x_tr)), "n_test": int(len(x_te)),
         "n_val": n_val, "validation_used": validation_used, "epochs_run": epochs_run,
         "split": "photo" if by_photo else "figure", "camp_tag": CAMP_TAG,
+        "class_weights": {CLASSES[c]: w for c, w in class_weight.items()},
     }
     if test_set is not None:
         report_json.update(test_set=True, balanced_accuracy=balanced, n_dropped=n_dropped)
