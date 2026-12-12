@@ -46,6 +46,14 @@ def test_older_backup_is_replaced(tmp_path):
     assert (ws.results_dir / "model_team_backup.keras").read_bytes() == b"PK-newer-team-model"
 
 
+def test_running_twice_keeps_the_team_backup(tmp_path):
+    ws = Workspace(tmp_path / "w").ensure()
+    (ws.results_dir / "model.keras").write_bytes(b"PK-team-model")
+    use_instructor_model(ws, download=good_download)
+    use_instructor_model(ws, download=good_download)
+    assert (ws.results_dir / "model_team_backup.keras").read_bytes() == b"PK-team-model"
+
+
 def test_no_backup_when_there_is_no_team_model(tmp_path):
     ws = Workspace(tmp_path / "w")
     use_instructor_model(ws, download=good_download)

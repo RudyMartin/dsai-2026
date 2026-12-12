@@ -113,6 +113,8 @@ def cmd_export(ws, a):
 
 def cmd_use_instructor_model(ws, a):
     use_instructor_model(ws)
+    if (ws.results_dir / "model_team_backup.keras").exists():
+        print("Your own model is saved as results/model_team_backup.keras")
     print("Using the instructor's model. Next: camp threshold, then camp export.")
     return 0
 
