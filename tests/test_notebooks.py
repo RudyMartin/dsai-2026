@@ -24,11 +24,36 @@ def test_every_notebook_starts_with_the_pinned_run_me_first_cell(tmp_path):
         assert "drive.mount" not in first and "userdata" not in first
 
 
+STEP_NOTEBOOKS = ["day1_photos_and_check.ipynb", "day2_train.ipynb", "day2_stretch_leakage.ipynb"]
+
+
 def test_three_cell_shape_for_step_notebooks(tmp_path):
-    nb = json.loads((bn.main(tmp_path) and (tmp_path / "day1_photos_and_check.ipynb")).read_text())
-    code = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    assert len(code) == 3
-    assert "# ✏️ change me" in "".join(code[1]["source"])
+    bn.main(tmp_path)
+    for name in STEP_NOTEBOOKS:
+        nb = json.loads((tmp_path / name).read_text())
+        code = [c for c in nb["cells"] if c["cell_type"] == "code"]
+        assert len(code) == 3, name
+        assert "# ✏️ change me" in "".join(code[1]["source"]), name
+
+
+def test_release_tag_matches_campkit():
+    import re
+    text = (ROOT / "SCRIPTS" / "campkit" / "__init__.py").read_text()
+    assert bn.RELEASE_TAG == re.search(r'CAMP_TAG = "([^"]+)"', text).group(1)
+
+
+def test_day2_notebooks_load_yesterdays_work(tmp_path):
+    bn.main(tmp_path)
+    for name in ["day2_train.ipynb", "day2_stretch_leakage.ipynb", "day2_python101_part2.ipynb"]:
+        first = "".join(json.loads((tmp_path / name).read_text())["cells"][0]["source"])
+        assert "camp.py load" in first and "REPLACE = False" in first, name
+
+
+def test_day2_train_offers_the_instructor_fallback(tmp_path):
+    bn.main(tmp_path)
+    step = "".join(json.loads((tmp_path / "day2_train.ipynb").read_text())["cells"][2]["source"])
+    assert "USE_INSTRUCTOR_MODEL = False  # ✏️ change me" in step
+    assert "camp.py use-instructor-model" in step and "camp.py train" in step
 
 
 def _all_cells(tmp_path):
