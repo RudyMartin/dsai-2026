@@ -42,7 +42,7 @@ def clean_name(value: str, what: str) -> str:
 
 
 def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
-               team: str, source: str = "team") -> AddResult:
+               team: str, source: str = "team", notes: str = "") -> AddResult:
     """Names may only use letters, numbers, - and _ so a photo can never be
     saved outside photos/<class>/. Bad names are rejected before anything is written."""
     figure_id = clean_name(figure_id, "figure name (figure_id)").upper()
@@ -77,7 +77,7 @@ def add_photos(ws: Workspace, sources: list[Path], figure_id: str, cls: str,
             taken.add(rel)
             result.added.append(rel)
             rows.append({"photo": rel, "figure_id": figure_id, "class": cls,
-                         "source": source, "team": team})
+                         "source": source, "team": team, "notes": notes})
     finally:
         append_figures(ws.figures_csv, rows)
     return result

@@ -11,6 +11,11 @@
     python SCRIPTS/camp.py save --out team_work.zip
     python SCRIPTS/camp.py load [--replace] team_work.zip
 
+Instructor only (the instructor model):
+    python SCRIPTS/camp.py add-web-photos
+    python SCRIPTS/camp.py build-test-set [--out DATA/test_set.csv]
+    python SCRIPTS/camp.py train --test-set DATA/test_set.csv
+
 Your work lives in one folder (default ./work; choose another with --work DIR
 before the command, or set CAMP_WORK).
 Next session: load your team_work.zip first, then setup.
@@ -72,9 +77,13 @@ def cmd_train(ws, a):
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")     # hide TensorFlow's chatty startup logs
     from campkit.train import train            # TensorFlow loads only for this command
     tiny = dict(weights=None, size=96, alpha=0.35) if a.tiny else {}
-    r = train(ws, epochs=a.epochs, by_photo=a.by_photo, **tiny)
+    test_set = Path(a.test_set) if a.test_set else None
+    r = train(ws, epochs=a.epochs, by_photo=a.by_photo, test_set=test_set, **tiny)
     print(f"Test accuracy: {r.accuracy:.0%}  ({r.n_test} test photos, {r.n_train} training photos, "
           f"{r.epochs_run} epochs)")
+    if r.test_set:
+        print(f"Balanced accuracy: {r.balanced_accuracy:.0%}  (mean of the per-class scores on the "
+              f"frozen test set; {r.n_dropped} other photos of test figures left out)")
     if r.validation_used:
         print(f"Used {r.n_val} validation photos from your training figures to pick the best epoch")
         if r.epochs_run < a.epochs:
@@ -87,6 +96,21 @@ def cmd_train(ws, a):
     for c, v in r.per_class.items():
         print(f"  {c:<10} {'-' if v is None else f'{v:.0%}'}")
     print(f"Saved: {r.out_dir / 'model.keras'} and {r.out_dir / 'confusion.png'}")
+    return 0
+
+
+def cmd_add_web_photos(ws, a):
+    from campkit.webphotos import add_web_photos
+    for k, v in add_web_photos(ws, REPO).items():
+        print(f"{k}: {v}")
+    return 0
+
+
+def cmd_build_test_set(ws, a):
+    from campkit.testset import build_balanced_test_set, write_test_set
+    rows = build_balanced_test_set(REPO, per_class=a.per_class)
+    write_test_set(Path(a.out), rows)
+    print(f"Wrote {len(rows)} test photos ({a.per_class} figures per class) to {a.out}")
     return 0
 
 
@@ -147,7 +171,14 @@ def main(argv=None) -> int:
     s.add_argument("--epochs", type=int, default=10)
     s.add_argument("--by-photo", action="store_true", help="Day 2 stretch: the leakage trap")
     s.add_argument("--tiny", action="store_true", help="quick test run without pretrained weights")
+    s.add_argument("--test-set", help="instructor: score on this frozen test set (DATA/test_set.csv)")
     s.set_defaults(run=cmd_train)
+    sub.add_parser("add-web-photos", help="instructor: add the open-licensed web photos").set_defaults(
+        run=cmd_add_web_photos)
+    s = sub.add_parser("build-test-set", help="instructor: build the frozen, balanced test set")
+    s.add_argument("--out", default=str(REPO / "DATA" / "test_set.csv"))
+    s.add_argument("--per-class", type=int, default=4)
+    s.set_defaults(run=cmd_build_test_set)
     s = sub.add_parser("threshold", help="choose when your model says Not sure")
     s.add_argument("--set", type=float, help="save this threshold (between 0 and 1)")
     s.set_defaults(run=cmd_threshold)

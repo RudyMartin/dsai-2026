@@ -18,16 +18,27 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements.txt
-      - name: Train on the starter set with pretrained weights
+      - name: Train the instructor model (starter + web photos), scored on the frozen test set
         run: |
+          set -o pipefail
           python SCRIPTS/camp.py --work /tmp/w setup --team instructor
+          python SCRIPTS/camp.py --work /tmp/w add-web-photos
           python SCRIPTS/camp.py --work /tmp/w check
           start=$SECONDS
-          python SCRIPTS/camp.py --work /tmp/w train --epochs 15 2>&1 | tee /tmp/train.log
+          python SCRIPTS/camp.py --work /tmp/w train --epochs 15 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
           echo $((SECONDS - start)) > /tmp/train_seconds
-      - name: Must beat chance (20%) and finish within 10 minutes of training
+      - name: Must beat chance (20%) on balanced accuracy and finish within 10 minutes of training
         run: |
-          python -c "import json; a=json.load(open('/tmp/w/results/train_report.json'))['accuracy']; print('accuracy', a); assert a > 0.2"
+          python -c "
+          import json
+          r = json.load(open('/tmp/w/results/train_report.json'))
+          print('balanced_accuracy', r['balanced_accuracy'])
+          for c, v in r['per_class'].items():
+              print(f'  {c} accuracy', v)
+          print('n_train', r['n_train'], 'n_val', r['n_val'], 'n_test', r['n_test'], 'n_dropped', r['n_dropped'])
+          assert r['test_set'] is True
+          assert r['balanced_accuracy'] > 0.2
+          "
           echo "seconds: $(cat /tmp/train_seconds)"
           test "$(cat /tmp/train_seconds)" -lt 600
       - run: cp /tmp/w/results/model.keras /tmp/instructor_model.keras

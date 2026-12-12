@@ -21,4 +21,10 @@ jobs:
         with:
           name: notebooks
           path: /tmp/nb
+      # The frozen test set, generated like the notebooks; commit it as DATA/test_set.csv.
+      - run: python SCRIPTS/camp.py build-test-set --out /tmp/testset/test_set.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test_set
+          path: /tmp/testset
       - run: pytest -q
