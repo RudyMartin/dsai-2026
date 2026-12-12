@@ -140,6 +140,31 @@ Colour families group Rebrickable's colours (e.g. white; black; light grey; dark
 
 ---
 
+## 3c. Films and graph analysis (owner decision 2026-12-11; planned after Model B)
+
+### Figure-to-film pairs
+
+- `LOOKUP/films.csv`: a fixed list of films, series and other sources (`film_id, title, type, era, year`).
+- `LOOKUP/sw_films.csv`: **many-to-many** pairs (`sw_id, fig_num, film_id, is_primary, source, confidence, notes`) — one row per figure–film pair, because many figures appear in several films.
+- Filled first by hand for the identified starter figures (`source = manual`, reviewed by the owner), then for every figure from the BrickLink catalogue's film/series categories (one download by the owner) or Brickset subthemes.
+- `era` lets a figure be placed when only the trilogy is known (e.g. a combined "Episode 4/5/6" category).
+
+### Graph and cluster analysis (the karate-club idea)
+
+Zachary's karate club is the classic network whose communities match its two real factions. The camp repeats that with minifigures, using what Colab already ships: `networkx==3.7` (includes the karate-club graph), `python-louvain==0.16` (Louvain community detection), `scikit-learn==1.6.1`.
+
+| Graph | Nodes and edges | Expected communities | Used for |
+|---|---|---|---|
+| **Co-appearance** | figures; an edge when two figures come in the same set, weighted by shared sets | films and scenes (Hoth, Endor, Mandalorian, Clone Wars) | checked against `sw_films.csv`, as the karate split is checked against the real factions; communities become themed bundles for Track 1 |
+| **Trait similarity** | figures; edges to the most similar trait vectors (`sw_traits.csv`) | visual families (troopers, Jedi, droids, aliens) | cross-checks the 5 classes; better Model B shortlists |
+| **Set–figure (bipartite)** | sets and figures | rarity and centrality (a figure in 1 set vs. 40) | rarity as a gem signal (Track 2) and a price feature (Track 4), like trait rarity in the BAYC toolkit |
+
+Lesson flow (Day 3 or 4): Louvain on the built-in karate club → the same code on the co-appearance graph → score communities against the film table (share of figures in their community's main film) → turn rarity/centrality into gem and price features.
+
+Order of work: film table → trait table → graphs (the film pairs are the answer key that says whether clustering worked).
+
+---
+
 ## 4. System pipeline
 
 ```

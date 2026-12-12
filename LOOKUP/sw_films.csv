@@ -1,0 +1,44 @@
+sw_id,fig_num,film_id,is_primary,source,confidence,notes
+sw0257,,ep4,yes,manual,likely,Luke Skywalker Celebration (medal ceremony); starter sw_001
+sw1096,fig-010294,tcw,yes,manual,likely,adult Ahsoka (Clone Wars season 7); starter sw_014
+,fig-004464,mando,yes,manual,likely,Din Djarin with Grogu; starter sw_015
+,fig-004464,bobf,no,manual,likely,Din Djarin also appears in The Book of Boba Fett
+sw1216,fig-012922,ep2,yes,manual,likely,Taun We (Kamino); starter sw_016
+,fig-002086,ep5,unknown,manual,character,Yoda: variant not resolved; starter sw_017
+,fig-002086,ep6,unknown,manual,character,Yoda
+,fig-002086,ep2,unknown,manual,character,Yoda
+,fig-002086,ep3,unknown,manual,character,Yoda
+,fig-003778,tcw,yes,manual,likely,Savage Opress; starter sw_018
+,fig-001714,ep4,unknown,manual,character,Chewbacca: variant not resolved; starter sw_019
+,fig-001714,ep5,unknown,manual,character,Chewbacca
+,fig-001714,ep6,unknown,manual,character,Chewbacca
+,fig-013445,ep4,unknown,manual,character,Darth Vader: variant not resolved; starter sw_022
+,fig-013445,ep5,unknown,manual,character,Darth Vader
+,fig-013445,ep6,unknown,manual,character,Darth Vader
+,fig-013445,ep3,unknown,manual,character,Darth Vader
+,fig-013445,rogue,unknown,manual,character,Darth Vader
+,fig-003760,ep4,yes,manual,likely,Luke Skywalker Tatooine; starter sw_024
+,fig-004265,ep3,yes,manual,likely,burned Anakin with Vader helmet; starter sw_026
+,fig-003793,ep1,yes,manual,likely,Jar Jar Binks; starter sw_028
+,fig-003793,ep2,no,manual,likely,Jar Jar Binks
+,fig-002473,ep4,unknown,manual,character,R2-D2: appears across most films; starter sw_030
+,fig-002473,ep1,unknown,manual,character,R2-D2
+,fig-003885,ep6,yes,manual,likely,Kithaba (skiff guard); starter sw_040
+sw0522,fig-004033,ep3,yes,manual,likely,212th Battalion clone (Utapau); starter sw_042
+,fig-001416,ep1,yes,manual,likely,Naboo Fighter Pilot; starter sw_043
+sw1050,fig-002116,ep9,yes,manual,likely,Zorii Bliss; starter sw_044
+sw1191,fig-012331,mando,yes,manual,likely,Luke in black hooded robes; starter sw_051
+sw1191,fig-012331,bobf,no,manual,likely,Luke also appears in The Book of Boba Fett
+,fig-014292,ahsoka,yes,manual,likely,Marrok; starter sw_052
+,fig-004140,ep6,yes,manual,likely,Han Solo Endor; starter sw_053
+sw0202,fig-003730,tcw,yes,manual,likely,Clone Commander Fox; starter sw_054
+sw0275,fig-000316,promo,yes,manual,likely,white prototype Boba Fett (promotional exclusive); starter sw_055
+sw0275,fig-000316,ep5,no,manual,likely,Boba Fett character design from The Empire Strikes Back
+,fig-004240,rogue,yes,manual,likely,Imperial Death Trooper; starter sw_056
+,fig-003932,ep6,yes,manual,likely,Gamorrean Guard; starter sw_057
+,fig-003966,tcw,yes,manual,likely,Commando Droid Captain; starter sw_058
+,fig-003868,ep5,yes,manual,likely,General Veers (Hoth); starter sw_059
+,fig-000078,ep1,yes,manual,likely,Nute Gunray; starter sw_060
+,fig-004198,ep7,unknown,manual,likely,Resistance Officer (sequel era); starter sw_063
+,fig-004198,ep8,unknown,manual,likely,Resistance Officer (sequel era)
+,fig-001810,ep7,yes,manual,likely,Finn (The Force Awakens jacket); starter sw_065
