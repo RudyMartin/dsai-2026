@@ -3,10 +3,13 @@
 Usage (CI or instructor tooling): python INSTRUCTOR/build_notebooks.py [out_dir]
 """
 import json
+import re
 import sys
 from pathlib import Path
 
-RELEASE_TAG = "v2026.0"
+RELEASE_TAG = re.search(r'CAMP_TAG = "([^"]+)"',
+                        (Path(__file__).resolve().parent.parent / "SCRIPTS" / "campkit" / "__init__.py")
+                        .read_text()).group(1)
 REPO_URL = "https://github.com/rudymartin/dsai-2026.git"
 
 
@@ -124,9 +127,106 @@ PY101_AND_API = [
              "print(len(matches), \"of\", len(data[\"results\"]), \"titles mention\", figure)\n"),
 ]
 
+DAY2_TRAIN = [
+    ("code", run_me_first(load_work=True)),
+    ("markdown", "# Day 2 — Train your model\n"
+                 "Cell 2 trains for a few minutes on the normal (CPU) runtime — no settings to change. "
+                 "Cell 3 shows how it did on figures it has **never seen**."),
+    ("code",
+     "# 🧠 Run this step — check the data, then train\n"
+     "EPOCHS = 10  # ✏️ change me: more epochs = longer training (it stops early if it stops improving)\n"
+     "USE_INSTRUCTOR_MODEL = False  # ✏️ change me: True only if your training keeps failing\n"
+     "if USE_INSTRUCTOR_MODEL:\n"
+     "    !python SCRIPTS/camp.py use-instructor-model\n"
+     "else:\n"
+     "    !python SCRIPTS/camp.py check && python SCRIPTS/camp.py train --epochs {EPOCHS}\n"),
+    ("code",
+     "# 📊 See the result — the confusion matrix, then save your work\n"
+     "import os\n"
+     "from IPython.display import Image, display\n"
+     "chart = '/content/work/results/confusion.png'\n"
+     "if os.path.exists(chart):\n"
+     "    display(Image(chart))\n"
+     "else:\n"
+     "    print('No chart yet: run cell 2 first.')\n"
+     + SAVE_CELL),
+]
+
+DAY2_LEAKAGE = [
+    ("code", run_me_first(load_work=True)),
+    ("markdown", "# Day 2 stretch — the leakage trap\n"
+                 "Train once more, but split by **photo** instead of by figure. The same figure can then be in "
+                 "training AND test. Compare the two scores and explain the gap."),
+    ("code",
+     "# 🧪 Run this step — train with the wrong (photo) split\n"
+     "EPOCHS = 10  # ✏️ change me\n"
+     "!python SCRIPTS/camp.py train --epochs {EPOCHS} --by-photo\n"),
+    ("code",
+     "# 🔍 See the result — figure split vs photo split\n"
+     "import json, os\n"
+     "def score(path):\n"
+     "    return json.load(open(path))['accuracy'] if os.path.exists(path) else None\n"
+     "fair = score('/content/work/results/train_report.json')\n"
+     "leaky = score('/content/work/results/by_photo/train_report.json')\n"
+     "print('Split by figure (fair):', 'train first in day2_train' if fair is None else f'{fair:.0%}')\n"
+     "print('Split by photo (leaky):', 'run cell 2' if leaky is None else f'{leaky:.0%}')\n"
+     "# 👉 try it: why is the photo split's score higher? Which number would you trust on Day 5?\n"
+     + SAVE_CELL),
+]
+
+PY101_PART2 = [
+    ("code", run_me_first(load_work=True)),
+    ("markdown", "# Day 2 — Python 101, part 2\nRun each cell, read what it prints, then do the 👉 try it."),
+    ("markdown", "## 10. NumPy arrays and shapes — a photo is a grid of numbers"),
+    ("code",
+     "import sys; sys.path.insert(0, 'SCRIPTS')\n"
+     "import glob\n"
+     "from campkit.dataset import square_and_resize\n"
+     "photo = sorted(glob.glob('/content/work/photos/*/*.jpg'))[0]\n"
+     "pixels = square_and_resize(photo)\n"
+     "print(photo)\n"
+     "print('shape:', pixels.shape)   # (height, width, red/green/blue)\n"
+     "print('top-left pixel:', pixels[0, 0])\n"
+     "# 👉 try it: print the pixel in the middle, pixels[112, 112]\n"),
+    ("markdown", "## 11. Plotting with matplotlib"),
+    ("code",
+     "import pandas as pd\n"
+     "import matplotlib.pyplot as plt\n"
+     "figs = pd.read_csv('/content/work/figures.csv')\n"
+     "counts = figs['class'].value_counts()\n"
+     "counts.plot(kind='bar', title='Photos per class')\n"
+     "plt.show()\n"
+     "# 👉 try it: count figures instead of photos with figs.groupby('class')['figure_id'].nunique()\n"),
+    ("markdown", "## 12. Using a library: model.predict"),
+    ("code",
+     "import os\n"
+     "import keras\n"
+     "from campkit.paths import CLASSES\n"
+     "model_path = '/content/work/results/model.keras'\n"
+     "if os.path.exists(model_path):\n"
+     "    model = keras.models.load_model(model_path)\n"
+     "    probs = model.predict(pixels[None], verbose=0)[0]\n"
+     "    for name, p in zip(CLASSES, probs):\n"
+     "        print(f'{name:<10} {p:.0%}')\n"
+     "else:\n"
+     "    print('No model yet: run day2_train first and load its team_work.zip here.')\n"),
+    ("markdown", "## 13. Reading errors (tracebacks) — read the LAST line first"),
+    ("code",
+     "for broken in ['bins[9]', 'prices[\"sw9999\"]', 'int(\"ten\")']:\n"
+     "    bins = ['droids', 'helmets']; prices = {'sw1244': 6.0}\n"
+     "    try:\n"
+     "        eval(broken)\n"
+     "    except Exception as e:\n"
+     "        print(f'{broken:<20} -> {type(e).__name__}: {e}')\n"
+     "# 👉 try it: which error means 'that key is not in the dictionary'?\n"),
+]
+
 NOTEBOOKS = {
     "day1_python101_and_api.ipynb": PY101_AND_API,
     "day1_photos_and_check.ipynb": PHOTOS_AND_CHECK,
+    "day2_train.ipynb": DAY2_TRAIN,
+    "day2_stretch_leakage.ipynb": DAY2_LEAKAGE,
+    "day2_python101_part2.ipynb": PY101_PART2,
 }
 
 
