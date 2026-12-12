@@ -52,5 +52,5 @@ def test_pixels_are_scaled_to_minus_one_one_and_compile_settings():
     scale = next(l for l in m.layers if isinstance(l, keras.layers.Rescaling))
     out = np.asarray(scale(np.array([[0.0, 255.0]], np.float32)))
     assert np.allclose(out, [[-1.0, 1.0]])
-    assert np.isclose(float(m.optimizer.learning_rate), 1e-4)
+    assert np.isclose(float(m.optimizer.learning_rate), 1e-3)
     assert getattr(m.loss, "name", m.loss) in ("sparse_categorical_crossentropy",)

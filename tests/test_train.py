@@ -285,7 +285,8 @@ def test_frozen_test_set_keeps_every_photo_of_a_test_figure_out_of_training(tmp_
 
     def spy_fit(self, *a, **k):
         x = a[0] if a else k["x"]
-        fit_calls.append({"n_x": len(x), "validation_data": k.get("validation_data")})
+        fit_calls.append({"n_x": len(x), "validation_data": k.get("validation_data"),
+                          "class_weight": k.get("class_weight"), "callbacks": k.get("callbacks", [])})
         return real_fit(self, *a, **k)
 
     monkeypatch.setattr(T, "load_train_val", spy_tv)
@@ -301,6 +302,28 @@ def test_frozen_test_set_keeps_every_photo_of_a_test_figure_out_of_training(tmp_
     assert not seen & test_figure_photos                      # no photo of a test figure, listed or not
     assert seen == all_photos - test_figure_photos            # everything else trains (or validates)
     assert set(loaded["test_photos"]) == listed
+    # balanced class weights reach fit; early stopping waits 5 epochs and keeps the best weights
+    assert fit_calls[0]["class_weight"] and set(fit_calls[0]["class_weight"]) == set(range(len(CLASSES)))
+    stop = next(c for c in fit_calls[0]["callbacks"] if isinstance(c, keras.callbacks.EarlyStopping))
+    assert stop.patience == 5 and stop.restore_best_weights is True
+
+
+def test_balanced_class_weights_give_rare_classes_more_weight():
+    import numpy as np
+    from campkit.train import balanced_class_weights
+    w = balanced_class_weights(np.array([0] * 10 + [1] * 2))
+    assert set(w) == {0, 1}
+    assert w[0] == pytest.approx(0.6) and w[1] == pytest.approx(3.0)
+    w = balanced_class_weights(np.array([0, 1, 2, 3, 4] * 3))
+    assert all(v == pytest.approx(1.0) for v in w.values())
+
+
+def test_report_lists_the_class_weights(tmp_path):
+    ws = five_class_team(tmp_path)
+    train(ws, **TINY)
+    weights = _report(ws)["class_weights"]
+    assert set(weights) == set(CLASSES)
+    assert all(v == pytest.approx(1.0) for v in weights.values())     # 2 photos per training figure each
 
 
 def test_frozen_test_set_reports_balanced_accuracy(tmp_path):

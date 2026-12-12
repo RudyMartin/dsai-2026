@@ -63,7 +63,7 @@ def fake_repo(tmp_path, n_starter=2, n_web=2):
                 title = "R2-D2, astromech droid on a shelf" if (i, f, k) == (0, 0, 0) else "a figure"
                 manifests[track].append(web_row(file, cls, web_fig_num(i, f), title=title))
     t1 = repo / "DATA" / "web" / "T1_bin_builders" / "images"
-    for name in ("T1_noclass.jpg", "T1_nofig.jpg", "T1_dup.jpg"):
+    for name in ("T1_noclass.jpg", "T1_nofig.jpg", "T1_dup.jpg", "T1_group.jpg"):
         make_image(t1 / name)
     (t1 / "T1_broken.jpg").write_bytes(b"not a jpeg")
     manifests["T1_bin_builders"] += [
@@ -72,6 +72,8 @@ def fake_repo(tmp_path, n_starter=2, n_web=2):
         web_row("T1_nofig.jpg", "droids", ""),
         web_row("T1_dup.jpg", "droids", starter_fig_num(0, 0)),       # same figure as a starter figure
         web_row("T1_broken.jpg", "droids", "fig-299003"),
+        web_row("T1_group.jpg", "droids", "fig-299010"),      # one photo showing two figures
+        web_row("T1_group.jpg", "helmets", "fig-299011"),
     ]
     write_figures(starter / "figures.csv", starter_rows)
     for track, rows in manifests.items():
@@ -115,8 +117,9 @@ def test_add_web_photos_adds_usable_rows_and_counts_every_skip(tmp_path):
     repo = fake_repo(tmp_path)
     ws = Workspace(tmp_path / "work")
     counts = add_web_photos(ws, repo)
-    assert counts == {"added": 20, "skipped_not_copied": 1, "skipped_no_class": 1, "skipped_no_fig_num": 1,
-                      "skipped_starter_fig_num": 1, "skipped_excluded": 0, "skipped_unreadable": 1}
+    assert counts == {"added": 20, "skipped_not_copied": 1, "skipped_multi_figure": 2, "skipped_no_class": 1,
+                      "skipped_no_fig_num": 1, "skipped_starter_fig_num": 1, "skipped_excluded": 0,
+                      "skipped_unreadable": 1, "skipped_already_added": 0}
     rows = read_figures(ws.figures_csv)
     assert len(rows) == 20
     assert all(r["source"] == "web" and r["team"] == "web" for r in rows)
@@ -158,6 +161,29 @@ def test_web_rows_with_a_starter_fig_num_are_skipped(tmp_path):
     rows = read_figures(ws.figures_csv)
     assert not [r for r in rows if r["figure_id"] == starter_fig_num(0, 0).upper()]
     assert not [r for r in rows if "T1_dup.jpg" in r["notes"]]
+
+
+def test_a_photo_listed_for_more_than_one_figure_is_skipped_entirely(tmp_path):
+    repo = fake_repo(tmp_path)
+    ws = Workspace(tmp_path / "work")
+    counts = add_web_photos(ws, repo)
+    assert counts["skipped_multi_figure"] == 2
+    rows = read_figures(ws.figures_csv)
+    assert not [r for r in rows if "T1_group.jpg" in r["notes"]]
+    assert not {"FIG-299010", "FIG-299011"} & {r["figure_id"] for r in rows}
+
+
+def test_add_web_photos_twice_adds_nothing_the_second_time(tmp_path):
+    repo = fake_repo(tmp_path)
+    ws = Workspace(tmp_path / "work")
+    add_web_photos(ws, repo)
+    before = read_figures(ws.figures_csv)
+    files_before = sorted(p.name for p in ws.photos_dir.rglob("*.jpg"))
+    again = add_web_photos(ws, repo)
+    assert again["added"] == 0 and again["skipped_already_added"] == 20
+    assert read_figures(ws.figures_csv) == before
+    assert sorted(p.name for p in ws.photos_dir.rglob("*.jpg")) == files_before
+    assert check(ws).ok
 
 
 def test_excluded_figure_keys_are_skipped_and_counted(tmp_path):

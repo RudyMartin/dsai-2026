@@ -8,7 +8,7 @@ from campkit.check import stable_rank
 from campkit.paths import CLASSES
 from campkit.testset import (TEST_SET_COLUMNS, build_balanced_test_set, read_test_set,
                              select_balanced, candidate_photos, write_test_set)
-from test_webphotos import fake_repo, starter_fig_num
+from test_webphotos import fake_repo, starter_fig_num, web_fig_num
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,16 +23,36 @@ def test_exactly_per_class_rows_per_class_and_one_per_figure(tmp_path):
         assert (repo / r["photo"]).is_file()
 
 
-def test_starter_figures_are_preferred(tmp_path):
+def _sources(rows, cls):
+    return Counter(r["source"] for r in rows if r["class"] == cls)
+
+
+def test_sources_are_mixed_two_starter_and_two_web_figures_ranked_within_each_source(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=3, n_web=3)
+    rows = build_balanced_test_set(repo, per_class=4)
+    for i, cls in enumerate(CLASSES):
+        assert _sources(rows, cls) == {"starter": 2, "web": 2}
+        keys = {r["figure_key"] for r in rows if r["class"] == cls}
+        starter_keys = sorted((starter_fig_num(i, f) for f in range(3)), key=stable_rank)[:2]
+        web_keys = sorted((web_fig_num(i, f) for f in range(3)), key=stable_rank)[:2]
+        assert keys == set(starter_keys) | set(web_keys)
+
+
+def test_a_source_with_too_few_figures_is_filled_from_the_other(tmp_path):
+    rows = build_balanced_test_set(fake_repo(tmp_path / "a", n_starter=1, n_web=5), per_class=4)
+    assert all(_sources(rows, c) == {"starter": 1, "web": 3} for c in CLASSES)
+    rows = build_balanced_test_set(fake_repo(tmp_path / "b", n_starter=5, n_web=1), per_class=4)
+    assert all(_sources(rows, c) == {"starter": 3, "web": 1} for c in CLASSES)
+
+
+def test_a_test_starter_figure_uses_its_lowest_ranked_photo(tmp_path):
     repo = fake_repo(tmp_path, n_starter=1, n_web=4)
     rows = build_balanced_test_set(repo, per_class=2)
     for i, cls in enumerate(CLASSES):
-        mine = [r for r in rows if r["class"] == cls]
-        assert sorted(r["source"] for r in mine) == ["starter", "web"]
-        starter = next(r for r in mine if r["source"] == "starter")
-        assert starter["figure_key"] == starter_fig_num(i, 0)
+        starter = [r for r in rows if r["class"] == cls and r["source"] == "starter"]
+        assert len(starter) == 1 and starter[0]["figure_key"] == starter_fig_num(i, 0)
         options = [f"DATA/starter/{cls}/s0_{k}.jpg" for k in range(2)]
-        assert starter["photo"] == min(options, key=stable_rank)       # lowest-ranked photo of the figure
+        assert starter[0]["photo"] == min(options, key=stable_rank)    # lowest-ranked photo of the figure
 
 
 def test_web_rows_use_repo_paths_and_their_lowest_ranked_photo(tmp_path):
@@ -47,7 +67,7 @@ def test_web_rows_use_repo_paths_and_their_lowest_ranked_photo(tmp_path):
 def test_skipped_web_rows_are_never_candidates(tmp_path):
     repo = fake_repo(tmp_path)
     photos = {c["photo"] for c in candidate_photos(repo)}
-    for bad in ("T1_noclass.jpg", "T1_nofig.jpg", "T1_dup.jpg", "T1_broken.jpg"):
+    for bad in ("T1_noclass.jpg", "T1_nofig.jpg", "T1_dup.jpg", "T1_broken.jpg", "T1_group.jpg"):
         assert not [p for p in photos if p.endswith(bad)]
     assert len(photos) == 20 + 20                                 # 20 starter + 20 web photos
 
@@ -98,6 +118,8 @@ def test_builder_on_the_repo_gives_4_figures_per_class_each_once_and_every_photo
     rows = build_balanced_test_set(ROOT)
     assert len(rows) == 20
     assert Counter(r["class"] for r in rows) == {c: 4 for c in CLASSES}
+    assert all(_sources(rows, c) == {"starter": 2, "web": 2} for c in CLASSES)
+    assert not [r for r in rows if r["photo"].endswith("T2_group_001.jpg")]
     keys = [r["figure_key"] for r in rows]
     assert len(set(keys)) == len(keys)
     for r in rows:
