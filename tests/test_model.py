@@ -37,8 +37,13 @@ def test_augmentation_is_off_when_predicting_and_on_when_training():
     x = rng.uniform(0, 255, (1, 96, 96, 3)).astype(np.float32)   # not symmetric, so a flip changes it
     first = m.predict(x, verbose=0)
     assert np.allclose(first, m.predict(x, verbose=0), atol=1e-6)        # predicting is repeatable
-    trained = [np.asarray(m(x, training=True)) for _ in range(3)]
-    assert any(not np.allclose(t, first, atol=1e-6) for t in trained)    # training mode changes things
+    import keras
+    scale = next(l for l in m.layers if isinstance(l, keras.layers.Rescaling))
+    aug = keras.Model(m.input, scale.output)          # flip -> rotate -> zoom -> rescale
+    expected = x / 127.5 - 1.0
+    assert np.allclose(np.asarray(aug(x, training=False)), expected, atol=1e-5)   # off when predicting
+    outs = [np.asarray(aug(x, training=True)) for _ in range(3)]
+    assert any(not np.allclose(o, expected, atol=1e-3) for o in outs)             # on when training
 
 
 def test_pixels_are_scaled_to_minus_one_one_and_compile_settings():
@@ -47,5 +52,5 @@ def test_pixels_are_scaled_to_minus_one_one_and_compile_settings():
     scale = next(l for l in m.layers if isinstance(l, keras.layers.Rescaling))
     out = np.asarray(scale(np.array([[0.0, 255.0]], np.float32)))
     assert np.allclose(out, [[-1.0, 1.0]])
-    assert float(m.optimizer.learning_rate) == 1e-4
-    assert m.loss == "sparse_categorical_crossentropy"
+    assert np.isclose(float(m.optimizer.learning_rate), 1e-4)
+    assert getattr(m.loss, "name", m.loss) in ("sparse_categorical_crossentropy",)
