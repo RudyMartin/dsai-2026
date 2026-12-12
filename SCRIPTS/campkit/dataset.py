@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .check import _stable_rank
+from .check import stable_rank
 from .paths import CLASSES, Workspace
 
 IMAGE_SIZE = 224
@@ -66,16 +66,17 @@ def load_train_val(ws: Workspace, size: int = IMAGE_SIZE, by_photo: bool = False
     """Training photos, with some whole figures held back as a validation set.
 
     Validation figures come from the TRAIN rows only (the test figures are never touched),
-    chosen per class with the same stable rank camp check uses. A class with fewer than 2
-    train figures gives none. With by_photo there is no validation set.
+    chosen per class with the same stable rank camp check uses. Only a class with 3+ training
+    figures gives validation figures, so at least 2 stay for training; a class with fewer gives
+    none. With by_photo there is no validation set.
     Returns (x_tr, y_tr, p_tr, x_val, y_val, p_val).
     """
     rows = _rows_for(ws, "train", by_photo)
     val_figs = set()
     if not by_photo:
         for cls in CLASSES:
-            figs = sorted({r["figure_id"] for r in rows if r["class"] == cls}, key=_stable_rank)
-            if len(figs) >= 2:
+            figs = sorted({r["figure_id"] for r in rows if r["class"] == cls}, key=stable_rank)
+            if len(figs) >= 3:
                 val_figs.update(figs[:max(1, round(len(figs) * val_share))])
     x_tr, y_tr, p_tr = _arrays(ws, [r for r in rows if r["figure_id"] not in val_figs], size)
     x_val, y_val, p_val = _arrays(ws, [r for r in rows if r["figure_id"] in val_figs], size)

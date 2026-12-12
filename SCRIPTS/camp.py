@@ -70,10 +70,15 @@ def cmd_train(ws, a):
     r = train(ws, epochs=a.epochs, by_photo=a.by_photo, **tiny)
     print(f"Test accuracy: {r.accuracy:.0%}  ({r.n_test} test photos, {r.n_train} training photos, "
           f"{r.epochs_run} epochs)")
-    if r.early_stopping:
-        print(f"Stopped early using {r.n_val} validation photos from your training figures")
+    if r.validation_used:
+        print(f"Used {r.n_val} validation photos from your training figures to pick the best epoch")
+        if r.epochs_run < a.epochs:
+            print(f"Stopped early at epoch {r.epochs_run} of {a.epochs}")
+    elif a.by_photo:
+        print(f"Leakage-trap mode: no validation set; trained all {r.epochs_run} epochs")
     else:
-        print(f"Trained all {r.epochs_run} epochs (not enough figures for a validation set)")
+        print("Not enough training figures per class for a validation set, "
+              f"so it trained all {r.epochs_run} epochs")
     for c, v in r.per_class.items():
         print(f"  {c:<10} {'-' if v is None else f'{v:.0%}'}")
     print(f"Saved: {r.out_dir / 'model.keras'} and {r.out_dir / 'confusion.png'}")
