@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -153,3 +154,23 @@ def test_train_with_problems_is_friendly(tmp_path):
     # the starter photos are still on disk but no longer listed, so they are the first problems
     assert "(e.g. not in figures.csv: photos/" in r.stdout
     assert "; not in figures.csv: photos/" in r.stdout
+
+
+def test_threshold_table_and_set_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    assert camp(work, "train", "--tiny", "--epochs", "1").returncode == 0
+    r = camp(work, "threshold")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "best score" in r.stdout
+    r = camp(work, "threshold", "--set", "0.8")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((work / "results" / "config.json").read_text())["threshold"] == 0.8
+
+
+def test_threshold_before_training_says_train_first(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    r = camp(work, "threshold")
+    assert r.returncode == 1 and "train first" in r.stdout and "Traceback" not in r.stderr
