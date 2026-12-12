@@ -5,6 +5,7 @@
     python SCRIPTS/camp.py add-photos --figure F017 --class droids photo1.jpg photo2.jpg
     python SCRIPTS/camp.py check
     python SCRIPTS/camp.py train [--epochs N]
+    python SCRIPTS/camp.py threshold [--set T]
     python SCRIPTS/camp.py save --out team_work.zip
     python SCRIPTS/camp.py load [--replace] team_work.zip
 
@@ -25,6 +26,7 @@ from campkit.check import check                      # noqa: E402
 from campkit.paths import CLASSES, Workspace         # noqa: E402
 from campkit.photos import add_photos                # noqa: E402
 from campkit.setup import setup                      # noqa: E402
+from campkit.threshold import read_predictions, save_threshold, threshold_table  # noqa: E402
 from campkit.workzip import load_work, save_work     # noqa: E402
 
 
@@ -85,6 +87,22 @@ def cmd_train(ws, a):
     return 0
 
 
+def cmd_threshold(ws, a):
+    table = threshold_table(read_predictions(ws))
+    print(f"{'threshold':>9} {'sorted':>6} {'not_sure':>8} {'wrong':>5} {'accuracy':>8} {'score':>5}")
+    best = max(table, key=lambda r: (r["score"], r["threshold"]))
+    for r in table:
+        acc = "-" if r["accuracy"] is None else f"{r['accuracy']:.0%}"
+        mark = "  <- best" if r is best else ""
+        print(f"{r['threshold']:>9.2f} {r['sorted']:>6} {r['not_sure']:>8} {r['wrong']:>5} "
+              f"{acc:>8} {r['score']:>5}{mark}")
+    print(f"best score: {best['threshold']:.2f}")
+    if a.set is not None:
+        save_threshold(ws, a.set)
+        print(f"Saved threshold {a.set}")
+    return 0
+
+
 def cmd_save(ws, a):
     print(f"Saved: {save_work(ws, Path(a.out))}")
     return 0
@@ -114,6 +132,9 @@ def main(argv=None) -> int:
     s.add_argument("--by-photo", action="store_true", help="Day 2 stretch: the leakage trap")
     s.add_argument("--tiny", action="store_true", help="quick test run without pretrained weights")
     s.set_defaults(run=cmd_train)
+    s = sub.add_parser("threshold", help="choose when your model says Not sure")
+    s.add_argument("--set", type=float, help="save this threshold (between 0 and 1)")
+    s.set_defaults(run=cmd_threshold)
     s = sub.add_parser("save", help="save your work as one zip")
     s.add_argument("--out", default="team_work.zip")
     s.set_defaults(run=cmd_save)
