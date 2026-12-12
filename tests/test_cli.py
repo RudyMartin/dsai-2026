@@ -169,6 +169,25 @@ def test_threshold_table_and_set_from_the_cli(tmp_path):
     assert json.loads((work / "results" / "config.json").read_text())["threshold"] == 0.8
 
 
+def test_export_before_training_says_train_first(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    r = camp(work, "export")
+    assert r.returncode == 1 and "train first" in r.stdout
+    assert "Traceback" not in r.stdout and "Traceback" not in r.stderr
+
+
+def test_export_after_training_makes_the_zip(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    assert camp(work, "train", "--tiny", "--epochs", "1").returncode == 0
+    r = camp(work, "export")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "give this file to your instructor" in r.stdout
+    assert (work / "results" / "model_for_station.zip").is_file()
+
+
 def test_threshold_before_training_says_train_first(tmp_path):
     work = tmp_path / "work"
     camp(work, "setup", "--team", "red")
