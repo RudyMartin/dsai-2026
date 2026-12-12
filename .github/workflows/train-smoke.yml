@@ -1,0 +1,40 @@
+name: train-smoke
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Train on the starter set with pretrained weights
+        run: |
+          python SCRIPTS/camp.py --work /tmp/w setup --team instructor
+          python SCRIPTS/camp.py --work /tmp/w check
+          start=$SECONDS
+          python SCRIPTS/camp.py --work /tmp/w train --epochs 15 2>&1 | tee /tmp/train.log
+          echo $((SECONDS - start)) > /tmp/train_seconds
+      - name: Must beat chance (20%) and finish within 10 minutes of training
+        run: |
+          python -c "import json; a=json.load(open('/tmp/w/results/train_report.json'))['accuracy']; print('accuracy', a); assert a > 0.2"
+          echo "seconds: $(cat /tmp/train_seconds)"
+          test "$(cat /tmp/train_seconds)" -lt 600
+      - run: cp /tmp/w/results/model.keras /tmp/instructor_model.keras
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instructor_model
+          path: |
+            /tmp/instructor_model.keras
+            /tmp/w/results/train_report.json
+            /tmp/w/results/confusion.png
