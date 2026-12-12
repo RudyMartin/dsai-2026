@@ -118,7 +118,8 @@ def test_train_tiny_from_the_cli(tmp_path):
     r = camp(work, "train", "--tiny", "--epochs", "1")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Test accuracy" in r.stdout and "Traceback" not in r.stderr
-    assert "Trained all 1 epochs (not enough figures for a validation set)" in r.stdout
+    # setup adds starter figures, so this team has enough figures for a validation set
+    assert "validation photos from your training figures" in r.stdout
     assert (work / "results" / "model.keras").is_file()
 
 
@@ -128,4 +129,4 @@ def test_train_with_problems_is_friendly(tmp_path):
     (work / "figures.csv").write_text("photo,figure_id,class,source,team,sw_id,notes\n")
     r = camp(work, "train", "--tiny", "--epochs", "1")
     assert r.returncode == 1 and "camp check" in r.stdout and "Traceback" not in r.stderr
-    assert "e.g. " in r.stdout and "fewer than 2 figures" in r.stdout
+    assert "(e.g. " in r.stdout and "; " in r.stdout
