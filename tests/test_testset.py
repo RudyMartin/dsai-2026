@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_exactly_per_class_rows_per_class_and_one_per_figure(tmp_path):
     repo = fake_repo(tmp_path, n_starter=2, n_web=2)
     rows = build_balanced_test_set(repo, per_class=2)
-    assert all(list(r) == TEST_SET_COLUMNS == ["photo", "class", "figure_key", "source"] for r in rows)
+    assert all(list(r) == TEST_SET_COLUMNS == ["photo", "class", "figure_key", "source", "note"] for r in rows)
+    assert all(r["note"] == "" for r in rows)                     # every fake figure is exact: no fills
     assert Counter(r["class"] for r in rows) == {c: 2 for c in CLASSES}
     assert len({r["figure_key"] for r in rows}) == len(rows) == 10
     for r in rows:
@@ -108,8 +109,86 @@ def test_write_then_read_round_trips(tmp_path):
     rows = build_balanced_test_set(repo, per_class=2)
     path = tmp_path / "out" / "test_set.csv"
     write_test_set(path, rows)
-    assert path.read_text(encoding="utf-8").splitlines()[0] == "photo,class,figure_key,source"
+    assert path.read_text(encoding="utf-8").splitlines()[0] == "photo,class,figure_key,source,note"
     assert read_test_set(path) == rows
+
+
+# ---- well-identified test figures ----
+
+def _figure_keys(rows, cls, source=None):
+    return {r["figure_key"] for r in rows if r["class"] == cls and source in (None, r["source"])}
+
+
+def test_candidates_carry_their_identification(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=2, n_web=2, weak_starter=1, weak_web=1)
+    ids = {(c["source"], c["figure_key"]): c["identification"] for c in candidate_photos(repo)}
+    for i in range(len(CLASSES)):
+        assert ids[("starter", starter_fig_num(i, 0))] == "character-only"
+        assert ids[("starter", starter_fig_num(i, 1))] == "exact"
+        assert ids[("web", web_fig_num(i, 0))] == "generic"
+        assert ids[("web", web_fig_num(i, 1))] == "exact"
+
+
+def test_weakly_identified_figures_are_not_test_figures_when_enough_are_well_identified(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=3, n_web=3, weak_starter=1, weak_web=1)
+    rows = build_balanced_test_set(repo, per_class=4)
+    for i, cls in enumerate(CLASSES):
+        assert _sources(rows, cls) == {"starter": 2, "web": 2}
+        assert _figure_keys(rows, cls) == {starter_fig_num(i, 1), starter_fig_num(i, 2),
+                                           web_fig_num(i, 1), web_fig_num(i, 2)}
+    assert all(r["note"] == "" for r in rows)
+
+
+def test_the_mix_rebalances_inside_the_well_identified_pool_before_any_fill(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=3, n_web=4, weak_starter=2)   # 1 good starter, 4 good web
+    rows = build_balanced_test_set(repo, per_class=4)
+    for i, cls in enumerate(CLASSES):
+        assert _sources(rows, cls) == {"starter": 1, "web": 3}
+        assert _figure_keys(rows, cls, "starter") == {starter_fig_num(i, 2)}
+    assert all(r["note"] == "" for r in rows)
+
+
+def test_weak_figures_only_fill_a_class_that_would_be_short_and_each_fill_is_noted(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=3, n_web=3, weak_starter=2, weak_web=2)   # 1 + 1 good
+    rows = build_balanced_test_set(repo, per_class=4)
+    for i, cls in enumerate(CLASSES):
+        mine = [r for r in rows if r["class"] == cls]
+        assert len(mine) == 4 and _sources(rows, cls) == {"starter": 2, "web": 2}
+        good = [r for r in mine if r["note"] == ""]
+        assert {r["figure_key"] for r in good} == {starter_fig_num(i, 2), web_fig_num(i, 2)}
+        fills = {r["source"]: r for r in mine if r["note"]}
+        assert fills["starter"]["note"] == "filled: character-level identification"
+        assert fills["web"]["note"] == "filled: generic identification"
+        weak_starter = sorted((starter_fig_num(i, f) for f in range(2)), key=stable_rank)
+        weak_web = sorted((web_fig_num(i, f) for f in range(2)), key=stable_rank)
+        assert fills["starter"]["figure_key"] == weak_starter[0]     # ranked, like every other pick
+        assert fills["web"]["figure_key"] == weak_web[0]
+
+
+def test_unknown_identifications_fill_too_and_are_noted_as_unknown(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=3, n_web=3, weak_starter=3, weak_web=3,
+                     weak_starter_label="unknown", weak_web_label="")
+    rows = build_balanced_test_set(repo, per_class=4)
+    assert len(rows) == 20
+    assert all(r["note"] == "filled: unknown identification" for r in rows)
+    assert all(_sources(rows, c) == {"starter": 2, "web": 2} for c in CLASSES)
+
+
+def test_write_then_read_keeps_the_fill_notes(tmp_path):
+    repo = fake_repo(tmp_path, n_starter=3, n_web=3, weak_starter=2, weak_web=2)
+    rows = build_balanced_test_set(repo, per_class=4)
+    path = tmp_path / "out" / "test_set.csv"
+    write_test_set(path, rows)
+    assert read_test_set(path) == rows
+    assert sum(1 for r in read_test_set(path) if r["note"]) == 10
+
+
+def test_a_test_set_without_a_note_column_still_reads(tmp_path):
+    path = tmp_path / "old.csv"
+    path.write_text("photo,class,figure_key,source\nDATA/starter/droids/a.jpg,droids,fig-000001,starter\n",
+                    encoding="utf-8")
+    assert read_test_set(path) == [{"photo": "DATA/starter/droids/a.jpg", "class": "droids",
+                                    "figure_key": "fig-000001", "source": "starter", "note": ""}]
 
 
 # ---- the real repo data ----
@@ -118,7 +197,20 @@ def test_builder_on_the_repo_gives_4_figures_per_class_each_once_and_every_photo
     rows = build_balanced_test_set(ROOT)
     assert len(rows) == 20
     assert Counter(r["class"] for r in rows) == {c: 4 for c in CLASSES}
-    assert all(_sources(rows, c) == {"starter": 2, "web": 2} for c in CLASSES)
+    candidates = candidate_photos(ROOT)
+    ident = {c["photo"]: c["identification"] for c in candidates}
+    for r in rows:
+        if r["note"] == "":
+            assert ident[r["photo"]] in ("exact", "likely"), r
+        else:
+            assert r["note"].startswith("filled: ") and ident[r["photo"]] not in ("exact", "likely"), r
+    for cls in CLASSES:
+        good = {(c["source"], c["figure_key"]) for c in candidates
+                if c["class"] == cls and c["identification"] in ("exact", "likely")}
+        n_fills = sum(1 for r in rows if r["class"] == cls and r["note"])
+        assert n_fills == max(0, 4 - len({k for _, k in good})), cls
+        if sum(s == "starter" for s, _ in good) >= 2 and sum(s == "web" for s, _ in good) >= 2:
+            assert _sources(rows, cls) == {"starter": 2, "web": 2}, cls
     assert not [r for r in rows if r["photo"].endswith("T2_group_001.jpg")]
     keys = [r["figure_key"] for r in rows]
     assert len(set(keys)) == len(keys)

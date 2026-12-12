@@ -33,15 +33,18 @@ def write_manifest(repo, track, rows):
             w.writerow([r.get(c, "") for c in MANIFEST_COLUMNS])
 
 
-def web_row(file, cls, fig_num, copied="yes", title="a figure"):
+def web_row(file, cls, fig_num, copied="yes", title="a figure", match="exact"):
     return {"file": file, "copied": copied, "class": cls, "fig_num": fig_num, "title": title,
-            "source": "flickr", "license": "by", "image_url": "https://example.org/x.jpg"}
+            "source": "flickr", "license": "by", "image_url": "https://example.org/x.jpg", "match": match}
 
 
-def fake_repo(tmp_path, n_starter=2, n_web=2):
+def fake_repo(tmp_path, n_starter=2, n_web=2, weak_starter=0, weak_web=0,
+              weak_starter_label="character-only", weak_web_label="generic"):
     """A repo layout with, per class, n_starter starter figures and n_web web figures,
     2 photos each. Every photo of one web figure shares one fig_num. The droids web
-    manifest also has one row of each kind add_web_photos must skip."""
+    manifest also has one row of each kind add_web_photos must skip.
+    Figures are identified "(exact)" / match "exact", except the first weak_starter starter
+    figures and the first weak_web web figures of each class, which get the weak labels."""
     repo = tmp_path / "repo"
     starter = repo / "DATA" / "starter"
     starter_rows, manifests = [], defaultdict(list)
@@ -50,9 +53,10 @@ def fake_repo(tmp_path, n_starter=2, n_web=2):
             for k in range(2):
                 name = f"{cls}/s{f}_{k}.jpg"
                 make_image(starter / name)
+                conf = weak_starter_label if f < weak_starter else "exact"
                 starter_rows.append({"photo": name, "figure_id": f"S{i}{f}0", "class": cls,
                                      "source": "starter",
-                                     "notes": f"Figure {cls} {f} — fig_num {starter_fig_num(i, f)} (exact)"})
+                                     "notes": f"Figure {cls} {f} — fig_num {starter_fig_num(i, f)} ({conf})"})
         track = track_for(cls)
         images = repo / "DATA" / "web" / track / "images"
         for f in range(n_web):
@@ -61,7 +65,8 @@ def fake_repo(tmp_path, n_starter=2, n_web=2):
                 make_image(images / name)
                 file = f"images/{name}" if k == 1 else name      # both manifest styles occur
                 title = "R2-D2, astromech droid on a shelf" if (i, f, k) == (0, 0, 0) else "a figure"
-                manifests[track].append(web_row(file, cls, web_fig_num(i, f), title=title))
+                match = weak_web_label if f < weak_web else "exact"
+                manifests[track].append(web_row(file, cls, web_fig_num(i, f), title=title, match=match))
     t1 = repo / "DATA" / "web" / "T1_bin_builders" / "images"
     for name in ("T1_noclass.jpg", "T1_nofig.jpg", "T1_dup.jpg", "T1_group.jpg"):
         make_image(t1 / name)

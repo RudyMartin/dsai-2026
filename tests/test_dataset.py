@@ -81,6 +81,33 @@ def test_no_validation_for_two_figures_per_class(tmp_path):
     assert len(x_val) == 0 and len(x_tr) == 10
 
 
+def test_validation_groups_by_figure_key_so_one_catalogue_figure_never_spans_train_and_validation(tmp_path):
+    """Two starter figure_ids that share one fig_num are one catalogue figure: their photos all
+    go to training or all go to validation. The pair is the two lowest-ranked droids figure_ids,
+    so grouping by figure_id would put the first in validation and the second in training."""
+    import csv
+    from campkit.check import stable_rank
+    from campkit.dataset import load_train_val
+    from campkit.figures import read_figures, write_figures
+    ws = five_figures_per_class_team(tmp_path)
+    rows = read_figures(ws.figures_csv)
+    droid_ids = sorted({r["figure_id"] for r in rows if r["class"] == "droids"}, key=stable_rank)
+    pair = set(droid_ids[:2])
+    for r in rows:
+        if r["figure_id"] in pair:
+            r.update(source="starter", notes=f"Droid {r['figure_id']} — fig_num fig-999999 (likely)")
+    write_figures(ws.figures_csv, rows)
+    with (ws.results_dir / "split.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)                                   # every photo trains, so the pair is in train
+        w.writerow(["photo", "figure_id", "class", "split"])
+        for r in rows:
+            w.writerow([r["photo"], r["figure_id"], r["class"], "train"])
+    _, _, p_tr, _, _, p_val = load_train_val(ws, size=32)
+    pair_photos = {r["photo"] for r in rows if r["figure_id"] in pair}
+    assert p_val and len(pair_photos) == 4
+    assert pair_photos <= set(p_tr) or pair_photos <= set(p_val)
+
+
 def test_load_train_val_is_deterministic(tmp_path):
     from campkit.dataset import load_train_val
     ws = five_figures_per_class_team(tmp_path)

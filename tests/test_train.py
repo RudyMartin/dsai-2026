@@ -302,10 +302,53 @@ def test_frozen_test_set_keeps_every_photo_of_a_test_figure_out_of_training(tmp_
     assert not seen & test_figure_photos                      # no photo of a test figure, listed or not
     assert seen == all_photos - test_figure_photos            # everything else trains (or validates)
     assert set(loaded["test_photos"]) == listed
-    # balanced class weights reach fit; early stopping waits 5 epochs and keeps the best weights
+    # balanced class weights reach fit; early stopping waits the default 3 epochs and keeps the best weights
     assert fit_calls[0]["class_weight"] and set(fit_calls[0]["class_weight"]) == set(range(len(CLASSES)))
     stop = next(c for c in fit_calls[0]["callbacks"] if isinstance(c, keras.callbacks.EarlyStopping))
-    assert stop.patience == 5 and stop.restore_best_weights is True
+    assert stop.patience == 3 and stop.restore_best_weights is True
+    assert _report(ws)["patience"] == 3
+
+
+def test_patience_is_a_parameter_default_3_and_5_when_passed(tmp_path, monkeypatch):
+    import keras
+    ws = five_figures_per_class_team(tmp_path)
+    stops = []
+    real_fit = keras.Model.fit
+
+    def spy_fit(self, *a, **k):
+        stops.extend(c for c in k.get("callbacks", []) if isinstance(c, keras.callbacks.EarlyStopping))
+        return real_fit(self, *a, **k)
+
+    monkeypatch.setattr(keras.Model, "fit", spy_fit)
+    train(ws, **TINY)
+    assert [s.patience for s in stops] == [3] and _report(ws)["patience"] == 3
+    train(ws, patience=5, **TINY)
+    assert [s.patience for s in stops] == [3, 5] and _report(ws)["patience"] == 5
+
+
+def test_a_listed_test_photo_missing_from_the_work_folder_is_an_error_not_a_smaller_test_set(
+        tmp_path, monkeypatch):
+    """A workspace with the starter photos but without the web photos: the frozen test set
+    lists web photos, so training stops instead of quietly testing on fewer photos."""
+    import keras
+    from campkit.setup import setup
+    from campkit.testset import build_balanced_test_set, write_test_set
+    from test_webphotos import fake_repo
+    repo = fake_repo(tmp_path, n_starter=3, n_web=2)
+    ws = Workspace(tmp_path / "work")
+    setup(ws, repo, "instructor")                       # starter photos only, no add_web_photos
+    path = tmp_path / "test_set.csv"
+    rows = build_balanced_test_set(repo, per_class=2)
+    assert any(r["source"] == "web" for r in rows)
+    write_test_set(path, rows)
+    fits = []
+    monkeypatch.setattr(keras.Model, "fit", lambda self, *a, **k: fits.append(1))
+    with pytest.raises(ValueError) as e:
+        train(ws, test_set=path, **TINY)
+    msg = str(e.value)
+    assert msg.startswith("test photo missing from your work folder: DATA/web/")
+    assert msg.endswith("(run camp add-web-photos?)")
+    assert fits == []
 
 
 def test_balanced_class_weights_give_rare_classes_more_weight():

@@ -207,11 +207,29 @@ def test_build_test_set_then_train_with_it_tiny_from_the_cli(tmp_path):
     r = camp(work, "build-test-set", "--out", str(out))
     assert r.returncode == 0, r.stdout + r.stderr
     assert out.is_file()
+    # the repo test set lists web photos: without them the test set would shrink, so train stops
     r = camp(work, "train", "--tiny", "--epochs", "1", "--test-set", str(out))
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "test photo missing from your work folder: DATA/web/" in r.stdout
+    assert "(run camp add-web-photos?)" in r.stdout and "Traceback" not in r.stderr
+    assert not (work / "results" / "train_report.json").exists()
+    # with the web photos added, every listed test photo is there and all 20 are tested
+    assert camp(work, "add-web-photos").returncode == 0
+    r = camp(work, "train", "--tiny", "--epochs", "1", "--test-set", str(out), "--patience", "5")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Balanced accuracy" in r.stdout and "Traceback" not in r.stderr
     rep = json.loads((work / "results" / "train_report.json").read_text())
     assert rep["test_set"] is True and "balanced_accuracy" in rep
+    assert rep["n_test"] == 20 and rep["patience"] == 5
+
+
+def test_train_patience_defaults_to_3_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((work / "results" / "train_report.json").read_text())["patience"] == 3
 
 
 def test_threshold_before_training_says_train_first(tmp_path):
