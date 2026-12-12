@@ -35,7 +35,8 @@ def _readable(path: Path) -> bool:
 
 def web_photo_rows(repo_root: Path, exclude_keys=frozenset()) -> tuple[list, dict]:
     """The usable web photos, in manifest order, and a count of every skipped row.
-    Each photo: photo (repo-relative path), class, figure_id (FIG-NNNNNN), figure_key."""
+    Each photo: photo (repo-relative path), class, figure_id (FIG-NNNNNN), figure_key, and
+    match (the manifest's exact / likely / generic, lower case)."""
     repo_root = Path(repo_root)
     starter = starter_fig_nums(repo_root)
     counts = dict.fromkeys(SKIPS, 0)
@@ -75,7 +76,8 @@ def web_photo_rows(repo_root: Path, exclude_keys=frozenset()) -> tuple[list, dic
             if not _readable(repo_root / rel):
                 counts["skipped_unreadable"] += 1
                 continue
-            usable.append({"photo": rel, **row, "figure_key": key})
+            usable.append({"photo": rel, **row, "figure_key": key,
+                           "match": (r.get("match") or "").strip().lower()})
     return usable, counts
 
 

@@ -56,24 +56,30 @@ def _apply_test_set(ws: Workspace, test_set: Path) -> int:
     """Override camp check's split with the frozen test set, by figure key: the listed photo of
     each test figure is test, every other photo of a test figure is dropped, the rest is train.
     A web photo listed for one figure is also dropped wherever the same image shows another
-    figure. Rewrites results/split.csv; returns the number of photos dropped."""
+    figure. Every listed photo must be in the workspace: a missing one is a ValueError, so the
+    test set never shrinks silently. Rewrites results/split.csv; returns the number of photos dropped."""
     from .testset import read_test_set
     listed = read_test_set(test_set)
     test_keys = {t["figure_key"] for t in listed}
     wanted = {_listed_id(t) for t in listed}
     listed_web = {t["photo"] for t in listed if t["source"] == "web"}
     info = {r["photo"]: r for r in read_figures(ws.figures_csv)}
-    rows, dropped = [], 0
+    rows, dropped, found = [], 0, set()
     for r in read_split(ws):
         fig = info.get(r["photo"], {})
         key = figure_key(fig)
         wid = _workspace_id(fig, key)
         if key in test_keys and wid in wanted:
+            found.add(wid)
             rows.append(dict(r, split="test"))
         elif key in test_keys or (wid is not None and wid[0] == "web" and wid[1] in listed_web):
             dropped += 1
         else:
             rows.append(dict(r, split="train"))
+    for t in listed:
+        if _listed_id(t) not in found:
+            raise ValueError(f"test photo missing from your work folder: {t['photo']} "
+                             "(run camp add-web-photos?)")
     with (ws.results_dir / "split.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["photo", "figure_id", "class", "split"])
@@ -119,9 +125,11 @@ def _chart(confusion: list, path: Path, title: str) -> None:
 
 def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imagenet",
           size: int = 224, alpha: float = 1.0, seed: int = 42,
-          test_set: Path | None = None) -> TrainResult:
+          test_set: Path | None = None, patience: int = 3) -> TrainResult:
     """test_set (instructor model): a frozen test set CSV (DATA/test_set.csv) replaces the
-    split camp check makes; the report then adds balanced_accuracy."""
+    split camp check makes; the report then adds balanced_accuracy.
+    patience: with a validation set, stop after this many epochs without a better val_loss
+    (students keep the default 3; the instructor smoke run passes 5)."""
     if test_set is not None and by_photo:
         raise ValueError("the frozen test set splits by figure, so it can't be used with --by-photo")
     report = check(ws)
@@ -148,7 +156,7 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
     n_val = int(len(x_val))
     validation_used = n_val > 0
     fit_args = dict(validation_data=(x_val, y_val),
-                    callbacks=[keras.callbacks.EarlyStopping(monitor="val_loss", patience=5,
+                    callbacks=[keras.callbacks.EarlyStopping(monitor="val_loss", patience=patience,
                                                              restore_best_weights=True)]
                     ) if validation_used else {}
     class_weight = balanced_class_weights(y_tr)
@@ -173,7 +181,7 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
     report_json = {
         "accuracy": accuracy, "per_class": per_class, "confusion": confusion,
         "classes": list(CLASSES), "n_train": int(len(x_tr)), "n_test": int(len(x_te)),
-        "n_val": n_val, "validation_used": validation_used, "epochs_run": epochs_run,
+        "n_val": n_val, "validation_used": validation_used, "epochs_run": epochs_run, "patience": patience,
         "split": "photo" if by_photo else "figure", "camp_tag": CAMP_TAG,
         "class_weights": {CLASSES[c]: w for c, w in class_weight.items()},
     }

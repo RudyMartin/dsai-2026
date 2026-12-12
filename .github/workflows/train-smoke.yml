@@ -7,7 +7,7 @@ on:
     branches: [main, plan2-train]
     tags: ["v*"]
 jobs:
-  starter:
+  instructor-model:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,9 +25,9 @@ jobs:
           python SCRIPTS/camp.py --work /tmp/w add-web-photos
           python SCRIPTS/camp.py --work /tmp/w check
           start=$SECONDS
-          python SCRIPTS/camp.py --work /tmp/w train --epochs 40 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
+          python SCRIPTS/camp.py --work /tmp/w train --epochs 40 --patience 5 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
           echo $((SECONDS - start)) > /tmp/train_seconds
-      - name: Must beat chance (20%) on balanced accuracy and finish within 10 minutes of training
+      - name: Must beat chance (20%) on balanced accuracy, test all 20 photos, and finish within 10 minutes
         run: |
           python -c "
           import json
@@ -36,10 +36,11 @@ jobs:
           for c, v in r['per_class'].items():
               print(f'  {c} accuracy', v)
           print('n_train', r['n_train'], 'n_val', r['n_val'], 'n_test', r['n_test'], 'n_dropped', r['n_dropped'])
-          print('epochs_run', r['epochs_run'], 'class_weights', r['class_weights'])
+          print('epochs_run', r['epochs_run'], 'patience', r['patience'], 'class_weights', r['class_weights'])
           print('last epoch', open('/tmp/w/results/history.csv').read().splitlines()[-1])
           assert r['test_set'] is True
           assert r['balanced_accuracy'] > 0.2
+          assert r['n_test'] == 20, r['n_test']
           "
           echo "seconds: $(cat /tmp/train_seconds)"
           test "$(cat /tmp/train_seconds)" -lt 600
@@ -51,3 +52,6 @@ jobs:
             /tmp/instructor_model.keras
             /tmp/w/results/train_report.json
             /tmp/w/results/confusion.png
+            /tmp/w/results/test_predictions.csv
+            /tmp/w/results/history.csv
+            /tmp/train.log

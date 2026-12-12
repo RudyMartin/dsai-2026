@@ -78,7 +78,7 @@ def cmd_train(ws, a):
     from campkit.train import train            # TensorFlow loads only for this command
     tiny = dict(weights=None, size=96, alpha=0.35) if a.tiny else {}
     test_set = Path(a.test_set) if a.test_set else None
-    r = train(ws, epochs=a.epochs, by_photo=a.by_photo, test_set=test_set, **tiny)
+    r = train(ws, epochs=a.epochs, by_photo=a.by_photo, test_set=test_set, patience=a.patience, **tiny)
     print(f"Test accuracy: {r.accuracy:.0%}  ({r.n_test} test photos, {r.n_train} training photos, "
           f"{r.epochs_run} epochs)")
     if r.test_set:
@@ -169,6 +169,8 @@ def main(argv=None) -> int:
     sub.add_parser("check", help="is the data ready to train?").set_defaults(run=cmd_check)
     s = sub.add_parser("train", help="train your model (takes a few minutes)")
     s.add_argument("--epochs", type=int, default=10)
+    s.add_argument("--patience", type=int, default=3,
+                   help="stop after this many epochs without a better validation score")
     s.add_argument("--by-photo", action="store_true", help="Day 2 stretch: the leakage trap")
     s.add_argument("--tiny", action="store_true", help="quick test run without pretrained weights")
     s.add_argument("--test-set", help="instructor: score on this frozen test set (DATA/test_set.csv)")
