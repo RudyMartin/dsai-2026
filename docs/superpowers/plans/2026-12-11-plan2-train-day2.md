@@ -427,8 +427,11 @@ def build_model(weights="imagenet", size: int = 224, alpha: float = 1.0, seed: i
 - Modify: `SCRIPTS/camp.py`, `tests/test_cli.py`
 
 **Interfaces:**
-- Consumes: `check`, `load_arrays`, `build_model`, `CLASSES`, `CAMP_TAG`.
-- Produces: `TrainResult(accuracy: float, per_class: dict[str, float | None], confusion: list[list[int]], n_train: int, n_test: int, epochs_run: int, out_dir: Path)`; `train(ws, epochs: int = 10, by_photo: bool = False, weights="imagenet", size: int = 224, alpha: float = 1.0, seed: int = 42) -> TrainResult`. Writes into `results/` (or `results/by_photo/` when `by_photo`): `model.keras`, `train_report.json` (keys `accuracy, per_class, confusion, classes, n_train, n_test, epochs_run, split, camp_tag`), `test_predictions.csv` (`photo,true,predicted,confidence,` then one `p_<class>` column per class), `confusion.png`, `history.csv`. Raises `ValueError` with plain words if `check` finds problems or there are no test photos. CLI: `camp train [--epochs N] [--by-photo] [--tiny]` (`--tiny` = `weights=None, size=96, alpha=0.35`, for tests and quick instructor checks).
+> **Owner decision 2026-12-11:** validation comes from the TRAINING figures, split by figure and never by photo. The test figures are used once, after `fit`, for the final score. (Earlier drafts used the test figures as validation data, which made the reported test accuracy optimistic and contradicted the lesson that test data stays unseen.)
+
+- Consumes: `check`, `check._stable_rank`, `load_arrays`, `load_train_val`, `build_model`, `CLASSES`, `CAMP_TAG`.
+- Validation split: `dataset.load_train_val(ws, size, by_photo) -> (x_tr, y_tr, p_tr, x_val, y_val, p_val)`. Per class, the train figure_ids are ranked with `check._stable_rank`; `max(1, round(n * 0.2))` go to validation when the class has 2+ train figures, none otherwise. `by_photo` gives no validation set. If there are validation photos, `fit` gets `validation_data` and `EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True)`; if not, it trains exactly `epochs` with neither.
+- Produces: `TrainResult(accuracy: float, per_class: dict[str, float | None], confusion: list[list[int]], n_train: int, n_test: int, epochs_run: int, out_dir: Path, n_val: int = 0, early_stopping: bool = False)`; `train(ws, epochs: int = 10, by_photo: bool = False, weights="imagenet", size: int = 224, alpha: float = 1.0, seed: int = 42) -> TrainResult`. Writes into `results/` (or `results/by_photo/` when `by_photo`): `model.keras`, `train_report.json` (keys `accuracy, per_class, confusion, classes, n_train, n_test, n_val, early_stopping, epochs_run, split, camp_tag`), `test_predictions.csv` (`photo,true,predicted,confidence,` then one `p_<class>` column per class), `confusion.png`, `history.csv`. Raises `ValueError` with plain words if `check` finds problems or there are no test photos. CLI: `camp train [--epochs N] [--by-photo] [--tiny]` (`--tiny` = `weights=None, size=96, alpha=0.35`, for tests and quick instructor checks).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -519,7 +522,7 @@ import numpy as np
 
 from . import CAMP_TAG
 from .check import check
-from .dataset import load_arrays
+from .dataset import load_arrays, load_train_val
 from .paths import CLASSES, Workspace
 
 
@@ -532,6 +535,8 @@ class TrainResult:
     n_test: int
     epochs_run: int
     out_dir: Path
+    n_val: int = 0
+    early_stopping: bool = False
 
 
 def _confusion(y_true, y_pred) -> list:
@@ -541,49 +546,64 @@ def _confusion(y_true, y_pred) -> list:
     return m.tolist()
 
 
+def _per_class(y_true, y_pred) -> dict:
+    return {c: (float((y_pred[y_true == i] == i).mean()) if (y_true == i).any() else None)
+            for i, c in enumerate(CLASSES)}
+
+
 def _chart(confusion: list, path: Path, title: str) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(6, 5))
-    ax.imshow(confusion, cmap="Blues")
-    ax.set_xticks(range(len(CLASSES)), CLASSES, rotation=30, ha="right")
-    ax.set_yticks(range(len(CLASSES)), CLASSES)
-    ax.set_xlabel("model said")
-    ax.set_ylabel("really is")
-    for i, row in enumerate(confusion):
-        for j, v in enumerate(row):
-            ax.text(j, i, str(v), ha="center", va="center")
-    ax.set_title(title)
-    fig.tight_layout()
-    fig.savefig(path, dpi=120)
-    plt.close(fig)
+    try:
+        ax.imshow(confusion, cmap="Blues")
+        ax.set_xticks(range(len(CLASSES)), CLASSES, rotation=30, ha="right")
+        ax.set_yticks(range(len(CLASSES)), CLASSES)
+        ax.set_xlabel("model said")
+        ax.set_ylabel("really is")
+        top = max(max(row) for row in confusion)
+        for i, row in enumerate(confusion):
+            for j, v in enumerate(row):
+                ax.text(j, i, str(v), ha="center", va="center",
+                        color="white" if v > top / 2 else "black")
+        ax.set_title(title)
+        fig.tight_layout()
+        fig.savefig(path, dpi=120)
+    finally:
+        plt.close(fig)
 
 
 def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imagenet",
           size: int = 224, alpha: float = 1.0, seed: int = 42) -> TrainResult:
     report = check(ws)
     if not report.ok:
-        raise ValueError("fix the problems camp check lists first, then train again")
-    x_tr, y_tr, _ = load_arrays(ws, "train", size, by_photo)
-    x_te, y_te, p_te = load_arrays(ws, "test", size, by_photo)
-    if len(x_te) == 0 or len(x_tr) == 0:
+        raise ValueError("fix the problems camp check lists first, then train again "
+                         f"(e.g. {'; '.join(report.problems[:2])})")
+    # Validation comes from training figures only; the test figures are not loaded until after fit.
+    x_tr, y_tr, _, x_val, y_val, _ = load_train_val(ws, size, by_photo)
+    if len(x_tr) == 0:
         raise ValueError("need photos in both train and test: add more figures, then run camp check")
 
     import keras                       # imported here so the other camp commands start fast
     from .model import build_model
     keras.utils.set_random_seed(seed)
     model = build_model(weights=weights, size=size, alpha=alpha, seed=seed)
-    stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True)
-    history = model.fit(x_tr, y_tr, validation_data=(x_te, y_te), epochs=epochs,
-                        batch_size=min(32, len(x_tr)), callbacks=[stop], verbose=2)
+    n_val = int(len(x_val))
+    early = n_val > 0
+    fit_args = dict(validation_data=(x_val, y_val),
+                    callbacks=[keras.callbacks.EarlyStopping(monitor="val_loss", patience=3,
+                                                             restore_best_weights=True)]) if early else {}
+    history = model.fit(x_tr, y_tr, epochs=epochs, batch_size=min(32, len(x_tr)), verbose=2, **fit_args)
 
+    x_te, y_te, p_te = load_arrays(ws, "test", size, by_photo)    # first use of the test figures
+    if len(x_te) == 0:
+        raise ValueError("need photos in both train and test: add more figures, then run camp check")
     probs = model.predict(x_te, verbose=0)
     pred = probs.argmax(axis=1)
     confusion = _confusion(y_te, pred)
     accuracy = float((pred == y_te).mean())
-    per_class = {c: (float((pred[y_te == i] == i).mean()) if (y_te == i).any() else None)
-                 for i, c in enumerate(CLASSES)}
+    per_class = _per_class(y_te, pred)
 
     out = ws.results_dir / "by_photo" if by_photo else ws.results_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -592,7 +612,7 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
     (out / "train_report.json").write_text(json.dumps({
         "accuracy": accuracy, "per_class": per_class, "confusion": confusion,
         "classes": list(CLASSES), "n_train": int(len(x_tr)), "n_test": int(len(x_te)),
-        "epochs_run": epochs_run, "split": "photo" if by_photo else "figure", "camp_tag": CAMP_TAG,
+        "n_val": n_val, "early_stopping": early, "epochs_run": epochs_run, "split": "photo" if by_photo else "figure", "camp_tag": CAMP_TAG,
     }, indent=1))
     with (out / "test_predictions.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -607,17 +627,23 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
             w.writerow([e + 1, *(f"{history.history[k][e]:.4f}" for k in keys)])
     _chart(confusion, out / "confusion.png",
            f"Test accuracy {accuracy:.0%} ({'split by photo: LEAKAGE TRAP' if by_photo else 'split by figure'})")
-    return TrainResult(accuracy, per_class, confusion, int(len(x_tr)), int(len(x_te)), epochs_run, out)
+    return TrainResult(accuracy, per_class, confusion, int(len(x_tr)), int(len(x_te)), epochs_run, out,
+                       n_val, early)
 ```
 
 `SCRIPTS/camp.py`: docstring gains `train [--epochs N]`; add
 ```python
 def cmd_train(ws, a):
+    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")     # hide TensorFlow's chatty startup logs
     from campkit.train import train            # TensorFlow loads only for this command
     tiny = dict(weights=None, size=96, alpha=0.35) if a.tiny else {}
     r = train(ws, epochs=a.epochs, by_photo=a.by_photo, **tiny)
     print(f"Test accuracy: {r.accuracy:.0%}  ({r.n_test} test photos, {r.n_train} training photos, "
           f"{r.epochs_run} epochs)")
+    if r.early_stopping:
+        print(f"Stopped early using {r.n_val} validation photos from your training figures")
+    else:
+        print(f"Trained all {r.epochs_run} epochs (not enough figures for a validation set)")
     for c, v in r.per_class.items():
         print(f"  {c:<10} {'-' if v is None else f'{v:.0%}'}")
     print(f"Saved: {r.out_dir / 'model.keras'} and {r.out_dir / 'confusion.png'}")

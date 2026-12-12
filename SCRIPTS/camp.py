@@ -64,11 +64,16 @@ def cmd_check(ws, a):
 
 
 def cmd_train(ws, a):
+    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")     # hide TensorFlow's chatty startup logs
     from campkit.train import train            # TensorFlow loads only for this command
     tiny = dict(weights=None, size=96, alpha=0.35) if a.tiny else {}
     r = train(ws, epochs=a.epochs, by_photo=a.by_photo, **tiny)
     print(f"Test accuracy: {r.accuracy:.0%}  ({r.n_test} test photos, {r.n_train} training photos, "
           f"{r.epochs_run} epochs)")
+    if r.early_stopping:
+        print(f"Stopped early using {r.n_val} validation photos from your training figures")
+    else:
+        print(f"Trained all {r.epochs_run} epochs (not enough figures for a validation set)")
     for c, v in r.per_class.items():
         print(f"  {c:<10} {'-' if v is None else f'{v:.0%}'}")
     print(f"Saved: {r.out_dir / 'model.keras'} and {r.out_dir / 'confusion.png'}")

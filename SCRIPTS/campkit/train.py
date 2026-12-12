@@ -8,7 +8,7 @@ import numpy as np
 
 from . import CAMP_TAG
 from .check import check
-from .dataset import load_arrays
+from .dataset import load_arrays, load_train_val
 from .paths import CLASSES, Workspace
 
 
@@ -21,6 +21,8 @@ class TrainResult:
     n_test: int
     epochs_run: int
     out_dir: Path
+    n_val: int = 0
+    early_stopping: bool = False
 
 
 def _confusion(y_true, y_pred) -> list:
@@ -30,49 +32,64 @@ def _confusion(y_true, y_pred) -> list:
     return m.tolist()
 
 
+def _per_class(y_true, y_pred) -> dict:
+    return {c: (float((y_pred[y_true == i] == i).mean()) if (y_true == i).any() else None)
+            for i, c in enumerate(CLASSES)}
+
+
 def _chart(confusion: list, path: Path, title: str) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(6, 5))
-    ax.imshow(confusion, cmap="Blues")
-    ax.set_xticks(range(len(CLASSES)), CLASSES, rotation=30, ha="right")
-    ax.set_yticks(range(len(CLASSES)), CLASSES)
-    ax.set_xlabel("model said")
-    ax.set_ylabel("really is")
-    for i, row in enumerate(confusion):
-        for j, v in enumerate(row):
-            ax.text(j, i, str(v), ha="center", va="center")
-    ax.set_title(title)
-    fig.tight_layout()
-    fig.savefig(path, dpi=120)
-    plt.close(fig)
+    try:
+        ax.imshow(confusion, cmap="Blues")
+        ax.set_xticks(range(len(CLASSES)), CLASSES, rotation=30, ha="right")
+        ax.set_yticks(range(len(CLASSES)), CLASSES)
+        ax.set_xlabel("model said")
+        ax.set_ylabel("really is")
+        top = max(max(row) for row in confusion)
+        for i, row in enumerate(confusion):
+            for j, v in enumerate(row):
+                ax.text(j, i, str(v), ha="center", va="center",
+                        color="white" if v > top / 2 else "black")
+        ax.set_title(title)
+        fig.tight_layout()
+        fig.savefig(path, dpi=120)
+    finally:
+        plt.close(fig)
 
 
 def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imagenet",
           size: int = 224, alpha: float = 1.0, seed: int = 42) -> TrainResult:
     report = check(ws)
     if not report.ok:
-        raise ValueError("fix the problems camp check lists first, then train again")
-    x_tr, y_tr, _ = load_arrays(ws, "train", size, by_photo)
-    x_te, y_te, p_te = load_arrays(ws, "test", size, by_photo)
-    if len(x_te) == 0 or len(x_tr) == 0:
+        raise ValueError("fix the problems camp check lists first, then train again "
+                         f"(e.g. {'; '.join(report.problems[:2])})")
+    # Validation comes from training figures only; the test figures are not loaded until after fit.
+    x_tr, y_tr, _, x_val, y_val, _ = load_train_val(ws, size, by_photo)
+    if len(x_tr) == 0:
         raise ValueError("need photos in both train and test: add more figures, then run camp check")
 
     import keras                       # imported here so the other camp commands start fast
     from .model import build_model
     keras.utils.set_random_seed(seed)
     model = build_model(weights=weights, size=size, alpha=alpha, seed=seed)
-    stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True)
-    history = model.fit(x_tr, y_tr, validation_data=(x_te, y_te), epochs=epochs,
-                        batch_size=min(32, len(x_tr)), callbacks=[stop], verbose=2)
+    n_val = int(len(x_val))
+    early = n_val > 0
+    fit_args = dict(validation_data=(x_val, y_val),
+                    callbacks=[keras.callbacks.EarlyStopping(monitor="val_loss", patience=3,
+                                                             restore_best_weights=True)]) if early else {}
+    history = model.fit(x_tr, y_tr, epochs=epochs, batch_size=min(32, len(x_tr)), verbose=2, **fit_args)
 
+    x_te, y_te, p_te = load_arrays(ws, "test", size, by_photo)    # first use of the test figures
+    if len(x_te) == 0:
+        raise ValueError("need photos in both train and test: add more figures, then run camp check")
     probs = model.predict(x_te, verbose=0)
     pred = probs.argmax(axis=1)
     confusion = _confusion(y_te, pred)
     accuracy = float((pred == y_te).mean())
-    per_class = {c: (float((pred[y_te == i] == i).mean()) if (y_te == i).any() else None)
-                 for i, c in enumerate(CLASSES)}
+    per_class = _per_class(y_te, pred)
 
     out = ws.results_dir / "by_photo" if by_photo else ws.results_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -81,7 +98,7 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
     (out / "train_report.json").write_text(json.dumps({
         "accuracy": accuracy, "per_class": per_class, "confusion": confusion,
         "classes": list(CLASSES), "n_train": int(len(x_tr)), "n_test": int(len(x_te)),
-        "epochs_run": epochs_run, "split": "photo" if by_photo else "figure", "camp_tag": CAMP_TAG,
+        "n_val": n_val, "early_stopping": early, "epochs_run": epochs_run, "split": "photo" if by_photo else "figure", "camp_tag": CAMP_TAG,
     }, indent=1))
     with (out / "test_predictions.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -96,4 +113,5 @@ def train(ws: Workspace, epochs: int = 10, by_photo: bool = False, weights="imag
             w.writerow([e + 1, *(f"{history.history[k][e]:.4f}" for k in keys)])
     _chart(confusion, out / "confusion.png",
            f"Test accuracy {accuracy:.0%} ({'split by photo: LEAKAGE TRAP' if by_photo else 'split by figure'})")
-    return TrainResult(accuracy, per_class, confusion, int(len(x_tr)), int(len(x_te)), epochs_run, out)
+    return TrainResult(accuracy, per_class, confusion, int(len(x_tr)), int(len(x_te)), epochs_run, out,
+                       n_val, early)
