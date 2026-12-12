@@ -30,6 +30,66 @@ def five_class_team(tmp_path):
     return ws
 
 
+def team_with_figures_per_class(tmp_path, n_figures):
+    ws = Workspace(tmp_path / "work")
+    for i, cls in enumerate(CLASSES):
+        for f in range(1, n_figures + 1):
+            srcs = [make_image(tmp_path / "in" / f"{cls}{f}{k}.jpg") for k in range(2)]
+            add_photos(ws, srcs, f"V{i}{f}", cls, "red")
+    assert check(ws).ok
+    return ws
+
+
+def five_figures_per_class_team(tmp_path):
+    return team_with_figures_per_class(tmp_path, 5)
+
+
+def _figure_of(ws, photos):
+    by_fig = {r["photo"]: r["figure_id"] for r in read_split(ws)}
+    return {by_fig[p] for p in photos}
+
+
+def test_validation_figures_come_from_classes_with_three_or_more_training_figures(tmp_path):
+    from campkit.dataset import load_train_val
+    ws = five_figures_per_class_team(tmp_path)          # 1 test + 4 train figures per class
+    _, y_tr, p_tr, _, y_val, p_val = load_train_val(ws, size=32)
+    assert sorted(set(y_val.tolist())) == list(range(5))      # one validation figure per class
+    assert len(_figure_of(ws, p_val)) == 5
+    assert len(_figure_of(ws, p_tr)) == 15                    # 3 per class stay for training
+    assert not _figure_of(ws, p_val) & _figure_of(ws, p_tr)
+
+
+def test_validation_leaves_at_least_two_training_figures(tmp_path):
+    from campkit.dataset import load_train_val
+    ws = team_with_figures_per_class(tmp_path, 4)       # 1 test + 3 train figures per class
+    _, _, p_tr, _, _, p_val = load_train_val(ws, size=32)
+    assert len(_figure_of(ws, p_val)) == 5 and len(_figure_of(ws, p_tr)) == 10
+
+
+def test_no_validation_when_a_class_has_only_two_training_figures(tmp_path):
+    from campkit.dataset import load_train_val
+    ws = team_with_figures_per_class(tmp_path, 3)       # 1 test + 2 train figures per class
+    x_tr, _, p_tr, x_val, _, p_val = load_train_val(ws, size=32)
+    assert len(x_val) == 0 and p_val == []
+    assert len(_figure_of(ws, p_tr)) == 10 and len(x_tr) == 20
+
+
+def test_no_validation_for_two_figures_per_class(tmp_path):
+    from campkit.dataset import load_train_val
+    ws = five_class_team(tmp_path)
+    x_tr, _, _, x_val, _, _ = load_train_val(ws, size=32)
+    assert len(x_val) == 0 and len(x_tr) == 10
+
+
+def test_load_train_val_is_deterministic(tmp_path):
+    from campkit.dataset import load_train_val
+    ws = five_figures_per_class_team(tmp_path)
+    first = load_train_val(ws, size=32)
+    second = load_train_val(ws, size=32)
+    assert first[2] == second[2] and first[5] == second[5]
+    assert first[2] and first[5]
+
+
 def test_read_split_needs_check_first(tmp_path):
     with pytest.raises(FileNotFoundError, match="camp check"):
         read_split(Workspace(tmp_path / "empty"))

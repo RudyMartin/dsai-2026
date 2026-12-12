@@ -128,3 +128,10 @@ def test_split_has_pinned_size_and_ignores_input_order():
     assert assign_split({"droids": list(reversed(figs))}) == split
     # golden set comes from sha1 ranking and must never change: changing it silently moves figures between train and test
     assert {f for f, s in split.items() if s == "test"} == {"F0", "F8", "F17", "F19"}
+
+
+def test_stable_rank_is_public_and_shared_with_the_dataset_module():
+    from campkit import check as check_mod, dataset
+    assert check_mod.stable_rank("F1") == check_mod.stable_rank("F1")
+    assert check_mod.stable_rank("F1") != check_mod.stable_rank("F2")
+    assert dataset.stable_rank is check_mod.stable_rank

@@ -7,7 +7,7 @@ from campkit.paths import CLASSES, Workspace
 from campkit.photos import add_photos
 from campkit.train import train
 from conftest import make_image
-from test_dataset import five_class_team
+from test_dataset import five_class_team, five_figures_per_class_team
 
 TINY = dict(weights=None, size=96, alpha=0.35, epochs=1)
 
@@ -44,14 +44,6 @@ def test_train_refuses_when_check_has_problems(tmp_path):
     add_photos(ws, [make_image(tmp_path / "in" / "a.jpg")], "F001", "droids", "red")
     with pytest.raises(ValueError, match="camp check"):
         train(ws, **TINY)
-
-
-def three_figure_team(tmp_path):
-    ws = Workspace(tmp_path / "work")
-    for i, cls in enumerate(CLASSES):
-        for f in (1, 2, 3):
-            add_photos(ws, [make_image(tmp_path / "in" / f"{cls}{f}.jpg")], f"G{i}{f}", cls, "red")
-    return ws
 
 
 def _report(ws):
@@ -97,14 +89,25 @@ def test_csv_prediction_and_confidence_match_the_probabilities(tmp_path):
         assert probs[CLASSES.index(row["predicted"])] == pytest.approx(best, abs=1e-4)
 
 
+def test_csv_pairs_tally_to_the_confusion_matrix(tmp_path):
+    ws = five_class_team(tmp_path)
+    train(ws, **TINY)
+    with (ws.results_dir / "test_predictions.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    tally = [[0] * 5 for _ in CLASSES]
+    for row in rows:
+        tally[CLASSES.index(row["true"])][CLASSES.index(row["predicted"])] += 1
+    assert tally == _report(ws)["confusion"]
+
+
 def test_history_csv_has_every_key_training_produced(tmp_path):
-    ws = three_figure_team(tmp_path)
+    ws = five_figures_per_class_team(tmp_path)
     train(ws, **TINY)
     with (ws.results_dir / "history.csv").open() as f:
         header = next(csv.reader(f))
     assert header[0] == "epoch"
     assert {"loss", "accuracy"} <= set(header)
-    assert _report(ws)["early_stopping"] is True
+    assert _report(ws)["validation_used"] is True
     assert "val_loss" in header
 
 
@@ -116,46 +119,97 @@ def test_history_csv_has_no_validation_columns_without_validation(tmp_path):
     assert {"loss", "accuracy"} <= set(header) and "val_loss" not in header
 
 
-def test_team_with_three_figures_per_class_stops_early_on_training_figures(tmp_path):
-    ws = three_figure_team(tmp_path)
-    train(ws, **TINY)
+def test_team_with_five_figures_per_class_uses_validation_from_training_figures(tmp_path):
+    ws = five_figures_per_class_team(tmp_path)
+    r = train(ws, **TINY)
     rep = _report(ws)
-    assert rep["early_stopping"] is True and rep["n_val"] > 0
+    assert rep["validation_used"] is True and rep["n_val"] > 0
+    assert r.validation_used is True and r.n_val == rep["n_val"]
+    assert 1 <= rep["epochs_run"] <= TINY["epochs"]
 
 
 def test_team_with_two_figures_per_class_trains_all_epochs(tmp_path):
     ws = five_class_team(tmp_path)
-    train(ws, **TINY)
+    r = train(ws, **TINY)
     rep = _report(ws)
-    assert rep["early_stopping"] is False and rep["n_val"] == 0
+    assert rep["validation_used"] is False and rep["n_val"] == 0
+    assert rep["epochs_run"] == r.epochs_run == TINY["epochs"]
 
 
 def test_by_photo_uses_no_validation(tmp_path):
-    ws = three_figure_team(tmp_path)
-    train(ws, by_photo=True, **TINY)
+    ws = five_figures_per_class_team(tmp_path)
+    r = train(ws, by_photo=True, **TINY)
     rep = json.loads((ws.results_dir / "by_photo" / "train_report.json").read_text())
-    assert rep["early_stopping"] is False and rep["n_val"] == 0
+    assert rep["validation_used"] is False and rep["n_val"] == 0
+    assert rep["epochs_run"] == r.epochs_run == TINY["epochs"]
 
 
-def test_validation_photos_never_come_from_test_figures(tmp_path, monkeypatch):
+def test_fit_sees_only_training_and_validation_photos_and_test_loads_after_fit(tmp_path, monkeypatch):
+    import keras
     import campkit.train as T
-    from campkit.dataset import load_arrays, read_split
-    ws = three_figure_team(tmp_path)
-    seen = {}
-    real = T.load_train_val
+    ws = five_figures_per_class_team(tmp_path)
+    events, fit_calls, loaded = [], [], {}
+    real_tv, real_arrays, real_fit = T.load_train_val, T.load_arrays, keras.Model.fit
 
-    def spy(*a, **k):
-        out = real(*a, **k)
-        seen["val_photos"] = list(out[5])
-        seen["train_photos"] = list(out[2])
+    def spy_tv(*a, **k):
+        out = real_tv(*a, **k)
+        loaded["train_photos"], loaded["val_photos"] = list(out[2]), list(out[5])
+        events.append("load_train_val")
         return out
 
-    monkeypatch.setattr(T, "load_train_val", spy)
-    train(ws, **TINY)
-    _, _, test_photos = load_arrays(ws, "test", size=96)
-    assert seen["val_photos"], "expected some validation photos"
-    assert not set(seen["val_photos"]) & set(test_photos)
-    assert not set(seen["val_photos"]) & set(seen["train_photos"])
-    assert len(seen["val_photos"]) == _report(ws)["n_val"]
+    def spy_arrays(ws_, split, *a, **k):
+        out = real_arrays(ws_, split, *a, **k)
+        events.append(f"load_{split}")
+        if split == "test":
+            loaded["test_photos"] = list(out[2])
+        return out
+
+    def spy_fit(self, *a, **k):
+        x = a[0] if a else k["x"]
+        fit_calls.append({"n_x": len(x), "validation_data": k.get("validation_data")})
+        events.append("fit_start")
+        out = real_fit(self, *a, **k)
+        events.append("fit_end")
+        return out
+
+    monkeypatch.setattr(T, "load_train_val", spy_tv)
+    monkeypatch.setattr(T, "load_arrays", spy_arrays)
+    monkeypatch.setattr(keras.Model, "fit", spy_fit)
+    r = train(ws, **TINY)
+
+    assert len(fit_calls) == 1
+    call = fit_calls[0]
+    assert call["n_x"] == r.n_train == len(loaded["train_photos"])
+    assert call["validation_data"] is not None
+    assert len(call["validation_data"][0]) == r.n_val == len(loaded["val_photos"]) > 0
+    test = set(loaded["test_photos"])
+    assert test and len(test) == r.n_test
+    assert not set(loaded["train_photos"]) & test
+    assert not set(loaded["val_photos"]) & test
+    assert not set(loaded["train_photos"]) & set(loaded["val_photos"])
+    assert events.index("load_train_val") < events.index("fit_start") < events.index("fit_end")
+    assert events.index("fit_end") < events.index("load_test")
+    assert events.count("load_test") == 1
+
+
+def test_validation_photos_come_from_different_figures_than_training_photos(tmp_path):
+    from campkit.dataset import load_train_val, read_split
+    ws = five_figures_per_class_team(tmp_path)
+    _, _, p_tr, _, _, p_val = load_train_val(ws, size=32)
     by_fig = {r["photo"]: r["figure_id"] for r in read_split(ws)}
-    assert not {by_fig[p] for p in seen["val_photos"]} & {by_fig[p] for p in seen["train_photos"]}
+    assert p_val
+    assert not {by_fig[p] for p in p_val} & {by_fig[p] for p in p_tr}
+
+
+def test_train_fails_fast_before_fit_when_a_split_has_no_rows(tmp_path, monkeypatch):
+    import keras
+    import campkit.train as T
+    ws = five_figures_per_class_team(tmp_path)
+    fits = []
+    real_fit = keras.Model.fit
+    monkeypatch.setattr(keras.Model, "fit", lambda self, *a, **k: fits.append(1) or real_fit(self, *a, **k))
+    real_read = T.read_split
+    monkeypatch.setattr(T, "read_split", lambda w: [dict(r, split="train") for r in real_read(w)])
+    with pytest.raises(ValueError, match="need photos in both train and test"):
+        train(ws, **TINY)
+    assert fits == []

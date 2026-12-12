@@ -119,8 +119,29 @@ def test_train_tiny_from_the_cli(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Test accuracy" in r.stdout and "Traceback" not in r.stderr
     # setup adds starter figures, so this team has enough figures for a validation set
-    assert "validation photos from your training figures" in r.stdout
+    assert "validation photos from your training figures to pick the best epoch" in r.stdout
+    assert "Not enough training figures" not in r.stdout and "Leakage-trap" not in r.stdout
     assert (work / "results" / "model.keras").is_file()
+
+
+def test_train_without_enough_figures_says_it_trained_all_epochs(tmp_path):
+    work = tmp_path / "work"                       # no setup, so no starter figures: 2 per class
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert ("Not enough training figures per class for a validation set, so it trained all 1 epochs"
+            in r.stdout)
+    assert "validation photos" not in r.stdout and "Stopped early" not in r.stdout
+
+
+def test_train_by_photo_says_there_is_no_validation_set(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1", "--by-photo")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Leakage-trap mode: no validation set; trained all 1 epochs" in r.stdout
+    assert "validation photos" not in r.stdout and "Not enough training figures" not in r.stdout
 
 
 def test_train_with_problems_is_friendly(tmp_path):
@@ -129,4 +150,6 @@ def test_train_with_problems_is_friendly(tmp_path):
     (work / "figures.csv").write_text("photo,figure_id,class,source,team,sw_id,notes\n")
     r = camp(work, "train", "--tiny", "--epochs", "1")
     assert r.returncode == 1 and "camp check" in r.stdout and "Traceback" not in r.stderr
-    assert "(e.g. " in r.stdout and "; " in r.stdout
+    # the starter photos are still on disk but no longer listed, so they are the first problems
+    assert "(e.g. not in figures.csv: photos/" in r.stdout
+    assert "; not in figures.csv: photos/" in r.stdout
