@@ -382,6 +382,41 @@ def test_frozen_test_set_reports_balanced_accuracy(tmp_path):
     assert "starter_accuracy" not in rep
 
 
+def test_a_byte_identical_copy_of_a_test_photo_under_another_figure_never_trains(tmp_path):
+    """Belt and braces behind the web-photo de-duplication: a web row whose repo file is a copy
+    of a listed test photo (its workspace copy re-encoded differently), and a team photo whose
+    workspace file is a copy of a listed starter test photo, are both dropped."""
+    import shutil
+    from pathlib import Path
+    from campkit.check import check
+    from campkit.dataset import read_split
+    from campkit.figures import append_figures
+    from campkit.testset import read_test_set
+    from campkit.train import _apply_test_set
+    ws, path = frozen_test_set_team(tmp_path)
+    repo = tmp_path / "repo"
+    listed = read_test_set(path)
+    web_t = next(t for t in listed if t["source"] == "web")
+    copy = "DATA/web/T2_gem_hunters/images/T2_copy.jpg"
+    (repo / copy).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(repo / web_t["photo"], repo / copy)
+    res = add_photos(ws, [repo / copy], "FIG-777777", web_t["class"], team="web", source="web",
+                     notes=f"from {copy}")
+    make_image(ws.root / res.added[0], size=(33, 17))        # workspace bytes differ; repo bytes match
+    st = next(t for t in listed if t["source"] == "starter")
+    team_rel = f"photos/{st['class']}/red_F999_001.jpg"
+    shutil.copyfile(ws.root / f"photos/{st['class']}/starter_{Path(st['photo']).name}", ws.root / team_rel)
+    append_figures(ws.figures_csv, [{"photo": team_rel, "figure_id": "F999", "class": st["class"],
+                                     "source": "team", "team": "red", "notes": ""}])
+    assert check(ws).ok
+    n_before = sum(1 for _ in read_split(ws))
+    dropped = _apply_test_set(ws, path, repo_root=repo)
+    split = {r["photo"]: r["split"] for r in read_split(ws)}
+    assert res.added[0] not in split and team_rel not in split
+    assert sum(1 for s in split.values() if s == "test") == len(listed)
+    assert len(split) + dropped == n_before
+
+
 def test_frozen_test_set_cannot_be_combined_with_the_leakage_trap(tmp_path):
     ws, path = frozen_test_set_team(tmp_path)
     with pytest.raises(ValueError, match="test set"):

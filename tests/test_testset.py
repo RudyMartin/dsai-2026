@@ -1,3 +1,4 @@
+import hashlib
 import random
 from collections import Counter
 from pathlib import Path
@@ -8,6 +9,7 @@ from campkit.check import stable_rank
 from campkit.paths import CLASSES
 from campkit.testset import (TEST_SET_COLUMNS, build_balanced_test_set, read_test_set,
                              select_balanced, candidate_photos, write_test_set)
+from campkit.webphotos import web_photo_rows
 from test_webphotos import fake_repo, starter_fig_num, web_fig_num
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -216,6 +218,27 @@ def test_builder_on_the_repo_gives_4_figures_per_class_each_once_and_every_photo
     assert len(set(keys)) == len(keys)
     for r in rows:
         assert (ROOT / r["photo"]).is_file(), r["photo"]
+
+
+def _sha1(path):
+    return hashlib.sha1(Path(path).read_bytes()).hexdigest()
+
+
+def test_no_two_kept_web_photos_in_the_repo_are_byte_identical():
+    rows, _ = web_photo_rows(ROOT)
+    seen = {}
+    for r in rows:
+        seen.setdefault(_sha1(ROOT / r["photo"]), []).append(r["photo"])
+    assert [v for v in seen.values() if len(v) > 1] == []
+
+
+def test_no_training_candidate_photo_is_byte_identical_to_a_test_photo():
+    listed = read_test_set(ROOT / "DATA" / "test_set.csv")
+    test_hashes = {_sha1(ROOT / t["photo"]): t["photo"] for t in listed}
+    in_test = {t["photo"] for t in listed}
+    leaks = [(c["photo"], test_hashes[h]) for c in candidate_photos(ROOT)
+             if c["photo"] not in in_test and (h := _sha1(ROOT / c["photo"])) in test_hashes]
+    assert leaks == []
 
 
 def test_committed_test_set_matches_the_builder():

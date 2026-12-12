@@ -38,6 +38,80 @@ def test_existing_team_model_and_report_are_backed_up(tmp_path):
     assert json.loads((ws.results_dir / "train_report.json").read_text())["split"] == "instructor"
 
 
+def _trained_team(tmp_path):
+    ws = Workspace(tmp_path / "w").ensure()
+    res = ws.results_dir
+    (res / "model.keras").write_bytes(b"PK-team-model")
+    (res / "train_report.json").write_text('{"accuracy": 0.9, "split": "figure"}')
+    (res / "test_predictions.csv").write_text(
+        "photo,true,predicted,confidence,p_droids,p_helmets,p_jedi_sith,p_aliens,p_humans\n"
+        "photos/droids/a.jpg,droids,droids,0.9000,0.9000,0.0250,0.0250,0.0250,0.0250\n")
+    (res / "confusion.png").write_bytes(b"PNG-team-chart")
+    return ws
+
+
+def test_team_predictions_and_chart_are_backed_up_with_the_model(tmp_path):
+    ws = _trained_team(tmp_path)
+    predictions = (ws.results_dir / "test_predictions.csv").read_text()
+    use_instructor_model(ws, download=good_download)
+    res = ws.results_dir
+    assert (res / "test_predictions_team_backup.csv").read_text() == predictions
+    assert (res / "confusion_team_backup.png").read_bytes() == b"PNG-team-chart"
+    assert not (res / "test_predictions.csv").exists() and not (res / "confusion.png").exists()
+    use_instructor_model(ws, download=good_download)                  # a second run keeps the backups
+    assert (res / "test_predictions_team_backup.csv").read_text() == predictions
+    assert (res / "model_team_backup.keras").read_bytes() == b"PK-team-model"
+
+
+def test_failed_download_leaves_the_team_predictions_and_chart_untouched(tmp_path):
+    ws = _trained_team(tmp_path)
+
+    def failing(url, dest):
+        raise ValueError("could not reach GitHub to download the instructor model")
+
+    with pytest.raises(ValueError):
+        use_instructor_model(ws, download=failing)
+    assert sorted(p.name for p in ws.results_dir.iterdir()) == [
+        "confusion.png", "model.keras", "test_predictions.csv", "train_report.json"]
+
+
+def test_the_instructor_report_is_written_before_the_model_is_swapped_in(tmp_path, monkeypatch):
+    import campkit.export as E
+    ws = _trained_team(tmp_path)
+    real_replace = E.os.replace
+
+    def interrupted(src, dst):
+        if str(src).endswith("model_instructor.keras.tmp"):
+            raise OSError("interrupted")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(E.os, "replace", interrupted)
+    with pytest.raises(OSError):
+        use_instructor_model(ws, download=good_download)
+    res = ws.results_dir
+    assert json.loads((res / "train_report.json").read_text())["split"] == "instructor"
+    assert (res / "model_team_backup.keras").read_bytes() == b"PK-team-model"
+    assert not [p.name for p in res.iterdir() if p.name.endswith(".tmp")]
+    monkeypatch.setattr(E.os, "replace", real_replace)
+    use_instructor_model(ws, download=good_download)                  # running it again finishes the swap
+    assert (res / "model.keras").read_bytes() == b"PK-instructor"
+    assert (res / "model_team_backup.keras").read_bytes() == b"PK-team-model"
+
+
+def test_threshold_after_the_instructor_model_says_train_first_and_shows_no_stale_table(
+        tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(requests, "get", fake_get(FakeResponse(200, b"PK\x03\x04instructor")))
+    ws = _trained_team(tmp_path)
+    assert camp.main(["--work", str(ws.root), "threshold"]) == 0          # the team's own table first
+    assert "best score" in capsys.readouterr().out
+    assert camp.main(["--work", str(ws.root), "use-instructor-model"]) == 0
+    capsys.readouterr()
+    assert camp.main(["--work", str(ws.root), "threshold"]) == 1
+    out = capsys.readouterr().out
+    assert "train first" in out
+    assert "best score" not in out and "not_sure" not in out
+
+
 def test_older_backup_is_replaced(tmp_path):
     ws = Workspace(tmp_path / "w").ensure()
     (ws.results_dir / "model_team_backup.keras").write_bytes(b"old-backup")
@@ -124,7 +198,9 @@ def test_cli_command_tells_the_team_where_their_model_went(tmp_path, monkeypatch
     assert camp.cmd_use_instructor_model(ws, None) == 0
     out = capsys.readouterr().out
     assert "Your own model is saved as results/model_team_backup.keras" in out
-    assert "Next: camp threshold, then camp export." in out
+    assert ("Next: camp export (the station uses threshold 0.7; camp threshold needs a model "
+            "you trained yourself)") in out
+    assert "camp threshold, then" not in out
     assert (ws.results_dir / "model_team_backup.keras").read_bytes() == b"PK-team-model"
 
 

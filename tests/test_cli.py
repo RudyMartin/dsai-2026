@@ -237,3 +237,14 @@ def test_threshold_before_training_says_train_first(tmp_path):
     camp(work, "setup", "--team", "red")
     r = camp(work, "threshold")
     assert r.returncode == 1 and "train first" in r.stdout and "Traceback" not in r.stderr
+
+
+def test_epochs_and_patience_must_be_whole_numbers_of_at_least_1(tmp_path):
+    work = tmp_path / "work"
+    for flag, value in (("--epochs", "0"), ("--epochs", "-3"), ("--epochs", "ten"), ("--epochs", "2.5"),
+                        ("--patience", "0"), ("--patience", "-1"), ("--patience", "x")):
+        r = camp(work, "train", "--tiny", flag, value)
+        assert r.returncode == 2, (flag, value, r.stdout + r.stderr)
+        assert f"{flag} must be a whole number of at least 1" in r.stderr, (flag, value, r.stderr)
+        assert "Traceback" not in r.stderr
+    assert not (work / "results" / "train_report.json").exists()

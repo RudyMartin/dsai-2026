@@ -1,10 +1,11 @@
 import csv
+import shutil
 from collections import defaultdict
 
 from campkit.check import check
 from campkit.figures import COLUMNS, figure_key, read_figures, write_figures
 from campkit.paths import CLASSES, Workspace
-from campkit.webphotos import add_web_photos
+from campkit.webphotos import add_web_photos, web_photo_rows
 from conftest import make_image
 
 MANIFEST_COLUMNS = ["file", "copied", "image_url", "landing_url", "source", "license", "license_version",
@@ -44,15 +45,18 @@ def fake_repo(tmp_path, n_starter=2, n_web=2, weak_starter=0, weak_web=0,
     2 photos each. Every photo of one web figure shares one fig_num. The droids web
     manifest also has one row of each kind add_web_photos must skip.
     Figures are identified "(exact)" / match "exact", except the first weak_starter starter
-    figures and the first weak_web web figures of each class, which get the weak labels."""
+    figures and the first weak_web web figures of each class, which get the weak labels.
+    Every image has its own size, so no two files are byte-identical (web photos are
+    de-duplicated by content)."""
     repo = tmp_path / "repo"
     starter = repo / "DATA" / "starter"
     starter_rows, manifests = [], defaultdict(list)
+    sizes = iter((40 + n, 20) for n in range(10_000))
     for i, cls in enumerate(CLASSES):
         for f in range(n_starter):
             for k in range(2):
                 name = f"{cls}/s{f}_{k}.jpg"
-                make_image(starter / name)
+                make_image(starter / name, size=next(sizes))
                 conf = weak_starter_label if f < weak_starter else "exact"
                 starter_rows.append({"photo": name, "figure_id": f"S{i}{f}0", "class": cls,
                                      "source": "starter",
@@ -62,14 +66,14 @@ def fake_repo(tmp_path, n_starter=2, n_web=2, weak_starter=0, weak_web=0,
         for f in range(n_web):
             for k in range(2):
                 name = f"T1_{cls}_{f}_{k}.jpg"
-                make_image(images / name)
+                make_image(images / name, size=next(sizes))
                 file = f"images/{name}" if k == 1 else name      # both manifest styles occur
                 title = "R2-D2, astromech droid on a shelf" if (i, f, k) == (0, 0, 0) else "a figure"
                 match = weak_web_label if f < weak_web else "exact"
                 manifests[track].append(web_row(file, cls, web_fig_num(i, f), title=title, match=match))
     t1 = repo / "DATA" / "web" / "T1_bin_builders" / "images"
     for name in ("T1_noclass.jpg", "T1_nofig.jpg", "T1_dup.jpg", "T1_group.jpg"):
-        make_image(t1 / name)
+        make_image(t1 / name, size=next(sizes))
     (t1 / "T1_broken.jpg").write_bytes(b"not a jpeg")
     manifests["T1_bin_builders"] += [
         web_row("", "droids", "fig-299001", copied="no"),
@@ -124,7 +128,7 @@ def test_add_web_photos_adds_usable_rows_and_counts_every_skip(tmp_path):
     counts = add_web_photos(ws, repo)
     assert counts == {"added": 20, "skipped_not_copied": 1, "skipped_multi_figure": 2, "skipped_no_class": 1,
                       "skipped_no_fig_num": 1, "skipped_starter_fig_num": 1, "skipped_excluded": 0,
-                      "skipped_unreadable": 1, "skipped_already_added": 0}
+                      "skipped_unreadable": 1, "skipped_duplicate_image": 0, "skipped_already_added": 0}
     rows = read_figures(ws.figures_csv)
     assert len(rows) == 20
     assert all(r["source"] == "web" and r["team"] == "web" for r in rows)
@@ -211,3 +215,44 @@ def test_add_web_photos_works_alongside_the_starter_set(tmp_path):
     report = check(ws)
     assert report.ok, report.problems
     assert all(report.figures_per_class[c] == 4 for c in CLASSES)
+
+
+# ---- byte-identical images under different manifest rows ----
+
+def duplicate_repo(tmp_path):
+    """No starter set. Image A is in T1 (generic, fig-300001), T4 (exact, fig-300002) and
+    T2 (exact, fig-300003); image B is in T1 and T4 (both likely, fig-300004 / fig-300005)."""
+    repo = tmp_path / "repo"
+    web = repo / "DATA" / "web"
+    a = make_image(web / "T1_bin_builders" / "images" / "T1_a.jpg", size=(50, 30))
+    b = make_image(web / "T1_bin_builders" / "images" / "T1_b.jpg", size=(60, 30))
+    for track, name, src in (("T4_value_predictors", "T4_a.jpg", a), ("T2_gem_hunters", "T2_a.jpg", a),
+                             ("T4_value_predictors", "T4_b.jpg", b)):
+        (web / track / "images").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, web / track / "images" / name)
+    write_manifest(repo, "T1_bin_builders", [web_row("T1_a.jpg", "droids", "fig-300001", match="generic"),
+                                             web_row("T1_b.jpg", "aliens", "fig-300004", match="likely")])
+    write_manifest(repo, "T4_value_predictors", [web_row("T4_a.jpg", "droids", "fig-300002", match="exact"),
+                                                 web_row("T4_b.jpg", "aliens", "fig-300005", match="likely")])
+    write_manifest(repo, "T2_gem_hunters", [web_row("T2_a.jpg", "droids", "fig-300003", match="exact")])
+    return repo
+
+
+def test_byte_identical_web_images_keep_one_row_best_match_then_track_order(tmp_path):
+    repo = duplicate_repo(tmp_path)
+    rows, counts = web_photo_rows(repo)
+    assert counts["skipped_duplicate_image"] == 3
+    kept = {r["photo"]: r["figure_id"] for r in rows}
+    assert kept == {"DATA/web/T4_value_predictors/images/T4_a.jpg": "FIG-300002",   # exact beats generic;
+                    "DATA/web/T1_bin_builders/images/T1_b.jpg": "FIG-300004"}       # T4 before T2; T1 before T4
+
+
+def test_the_test_set_builder_and_add_web_photos_both_use_the_deduplicated_rows(tmp_path):
+    from campkit.testset import candidate_photos
+    repo = duplicate_repo(tmp_path)
+    web = {c["photo"] for c in candidate_photos(repo) if c["source"] == "web"}
+    assert web == {"DATA/web/T4_value_predictors/images/T4_a.jpg", "DATA/web/T1_bin_builders/images/T1_b.jpg"}
+    ws = Workspace(tmp_path / "work")
+    counts = add_web_photos(ws, repo)
+    assert counts["added"] == 2 and counts["skipped_duplicate_image"] == 3
+    assert {r["figure_id"] for r in read_figures(ws.figures_csv)} == {"FIG-300002", "FIG-300004"}
