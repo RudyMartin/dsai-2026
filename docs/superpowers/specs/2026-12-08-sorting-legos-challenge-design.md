@@ -93,6 +93,53 @@ All values come from the **Day 5 price book**: medians from the class's `prices.
 
 ---
 
+## 3b. Two recognition models (owner decision 2026-12-11)
+
+| Model | Question it answers | Output | Used by |
+|---|---|---|---|
+| **A — class sorter** | "Which bin?" | one of the 5 classes + confidence | Day 2–4 sorting, Track 1 |
+| **B — sw identifier** | "Exactly which minifigure is this?" | top-3 BrickLink sw codes with scores and a trait-by-trait explanation | Track 2 (gems), Track 4 (pricing), Day 5 lot identification |
+
+Model A is the classifier built in Plan 2. Model B works like the owner's BAYC pricing toolkit: every item is described by **traits**, and traits drive both identification and pricing comps.
+
+### Traits (generated, not hand-labelled)
+
+`LOOKUP/sw_traits.csv` gives every minifigure in `all_sw_minifigs.csv` a trait vector, built automatically from Rebrickable's free parts data (inventory parts, part names, part categories, colours). Exact parts are kept for fine matching; the model learns **coarse traits** it can actually see:
+
+| Trait | Values (approx.) | Comes from |
+|---|---|---|
+| `headwear_type` | helmet, hair, hood, cap/hat, none | Minifig Headwear part name |
+| `headwear_colour` | ~12 colour families | headwear colour |
+| `head_colour` | yellow, light nougat, other | head colour |
+| `torso_colour` | ~12 colour families | upper-body colour |
+| `arms_colour` | ~12 colour families | upper-body part name ("White Arms") or colour |
+| `legs_colour` | ~12 colour families | lower-body colour |
+| `neckwear` | cape/armour/scarf, none | Minifig Neckwear present |
+| `class` | the 5 camp classes | class rules of Section 2 (droids = brick-built or droid names) |
+
+Colour families group Rebrickable's colours (e.g. white; black; light grey; dark grey; tan/nougat; brown; red/dark red; blue/dark blue; green/olive; yellow/gold; orange; trans/chrome/other).
+
+### How Model B identifies a figure
+
+1. **Trait model:** the same frozen MobileNetV2 base as Model A, with one small softmax head per trait. Its training labels come from `sw_traits.csv` for every photo whose sw code is known (starter set, open-licensed photos with a `fig_num`, eBay reference photos once allowed).
+2. **Trait shortlist:** every figure in the database is scored by how likely its trait vector is under the predicted trait probabilities (sum of log-probabilities); the top ~30 form the shortlist. This also works for figures with no photo at all.
+3. **Photo match:** shortlisted figures that have reference photos are re-ranked by image similarity (cosine similarity of the frozen base's features — the Track 2 "nearest neighbour" method).
+4. **Answer:** top-3 sw codes, each with its score and which traits agreed or disagreed ("white helmet ✓, black head ✓, white legs ✓ → sw0275 white prototype Boba Fett").
+
+### Evaluation and honesty rules
+
+- Model B is scored by **top-1 and top-3 accuracy** on held-out photos of known sw codes.
+- Reference photos and test photos of the same sw code must come from **different sources** (different listing/seller, or starter vs. eBay) so a test photo is never matched against a copy of itself.
+- Model A's figure split rules are unchanged.
+
+### Data and gating
+
+- Trait table and coarse maps: public (`LOOKUP/`), built by an instructor script in CI from Rebrickable downloads.
+- Reference photos: owner's starter photos and open-licensed photos (public); eBay reference photos stay in the instructor-side private data store and are used for training and reference only after the owner confirms eBay's API terms allow it. Students receive Model B as an instructor-trained model plus a reference index of image features, never the eBay photos.
+- Students run Model B through one command (`camp identify <photo>`) on Day 3 onward; Track 2 and Track 4 use its sw codes and traits for gem spotting and pricing.
+
+---
+
 ## 4. System pipeline
 
 ```
