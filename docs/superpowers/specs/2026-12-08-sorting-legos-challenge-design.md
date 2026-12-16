@@ -121,6 +121,8 @@ Colour families group Rebrickable's colours (e.g. white; black; light grey; dark
 
 ### How Model B identifies a figure
 
+> **Status (2026-12-16): planned, not proven.** In instructor-side testing, reading these traits from real photos with trait heads (step 1 below) did not work well enough to use: it did not beat simply guessing the most common value by the required margin. Model B's method is therefore being redesigned before it is built. The likely first cut is image similarity to reference photos (step 3), with catalogue facts used to group look-alikes and explain the candidates. Steps 1, 2 and 4 below describe the original plan, not a tested method.
+
 1. **Trait model:** the same frozen MobileNetV2 base as Model A, with one small softmax head per trait. Its training labels come from `sw_traits.csv` for every photo whose sw code is known (starter set, open-licensed photos with a `fig_num`, eBay reference photos once allowed).
 2. **Trait shortlist:** every figure in the database is scored by how likely its trait vector is under the predicted trait probabilities (sum of log-probabilities); the top ~30 form the shortlist. This also works for figures with no photo at all.
 3. **Photo match:** shortlisted figures that have reference photos are re-ranked by image similarity (cosine similarity of the frozen base's features — the Track 2 "nearest neighbour" method).
