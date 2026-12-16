@@ -6,8 +6,6 @@ permissions:
   contents: read
 on:
   workflow_dispatch:
-  push:
-    branches: [plan2-train]
 jobs:
   clip:
     runs-on: ubuntu-latest
