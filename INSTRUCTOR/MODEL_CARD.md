@@ -63,5 +63,11 @@ Owner decision, 2026-12-12: a zero-shot CLIP score (`openai/clip-vit-base-patch3
 
 | Model | Balanced accuracy on the same 20 photos |
 |---|---|
-| This instructor model | 0.35 |
-| CLIP zero-shot (reference) | *pending: instructor-side reference run* |
+| This instructor model | 0.35 (7 of 20) |
+| CLIP zero-shot (reference) | 0.50 (10 of 20): droids 0.00, helmets 0.75, jedi_sith 0.75, aliens 0.25, humans 0.75 |
+
+From the `clip-reference` run on commit e856896 (GitHub Actions run 49816343137, artifact `clip_reference`; `INSTRUCTOR/clip_reference.py`, own requirements, CPU). It uses one prompt per class, written from the visual cue in the spec's class table and fixed before the run; it was never tuned on the test photos.
+
+**Photo by photo:** both right on 4, both wrong on 7. Only this model was right on 3 photos, only CLIP on 6. An exact McNemar test on those 9 disagreements gives p ≈ 0.51: **with 20 test photos, the difference is not distinguishable from chance.**
+
+**Both models fail on every droid** (0 of 4). As the owner decided, CLIP stays a reference: the camp keeps its own model, which students train and can inspect.
