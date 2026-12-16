@@ -1,0 +1,24 @@
+# Instructor only: zero-shot CLIP reference score on the frozen test set (owner decision
+# 2026-12-12: reported in INSTRUCTOR/MODEL_CARD.md for reference; never changes the camp model).
+# Own requirements (INSTRUCTOR/requirements-clip.txt), CPU only, no secrets.
+name: clip-reference
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+      - run: pip install -r INSTRUCTOR/requirements-clip.txt
+      - run: python INSTRUCTOR/clip_reference.py --out /tmp/clip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clip_reference
+          path: /tmp/clip
