@@ -24,11 +24,112 @@ def test_every_notebook_starts_with_the_pinned_run_me_first_cell(tmp_path):
         assert "drive.mount" not in first and "userdata" not in first
 
 
+STEP_NOTEBOOKS = ["day1_photos_and_check.ipynb", "day2_train.ipynb", "day2_stretch_leakage.ipynb"]
+
+
 def test_three_cell_shape_for_step_notebooks(tmp_path):
-    nb = json.loads((bn.main(tmp_path) and (tmp_path / "day1_photos_and_check.ipynb")).read_text())
-    code = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    assert len(code) == 3
-    assert "# ✏️ change me" in "".join(code[1]["source"])
+    bn.main(tmp_path)
+    for name in STEP_NOTEBOOKS:
+        nb = json.loads((tmp_path / name).read_text())
+        code = [c for c in nb["cells"] if c["cell_type"] == "code"]
+        assert len(code) == 3, name
+        assert "# ✏️ change me" in "".join(code[1]["source"]), name
+
+
+def test_release_tag_matches_campkit():
+    from campkit import CAMP_TAG
+    assert bn.RELEASE_TAG == CAMP_TAG
+
+
+def test_day2_notebooks_load_yesterdays_work(tmp_path):
+    bn.main(tmp_path)
+    for name in ["day2_train.ipynb", "day2_stretch_leakage.ipynb", "day2_python101_part2.ipynb"]:
+        first = "".join(json.loads((tmp_path / name).read_text())["cells"][0]["source"])
+        assert "camp.py load" in first and "REPLACE = False" in first, name
+
+
+def test_day2_train_offers_the_instructor_fallback(tmp_path):
+    bn.main(tmp_path)
+    step = "".join(json.loads((tmp_path / "day2_train.ipynb").read_text())["cells"][2]["source"])
+    assert "USE_INSTRUCTOR_MODEL = False  # ✏️ change me" in step
+    assert "camp.py use-instructor-model" in step and "camp.py train" in step
+
+
+def test_fallback_cell_trains_only_in_the_else_branch(tmp_path):
+    bn.main(tmp_path)
+    step = "".join(json.loads((tmp_path / "day2_train.ipynb").read_text())["cells"][2]["source"])
+    lines = step.splitlines()
+    i_if = lines.index("if USE_INSTRUCTOR_MODEL:")
+    i_else = lines.index("else:")
+    assert i_if < i_else
+    under_if = lines[i_if + 1]
+    assert under_if.startswith(" ") and "use-instructor-model" in under_if
+    else_line = lines[i_else + 1]
+    assert "train --epochs {EPOCHS}" in else_line
+    for n, line in enumerate(lines):
+        if "camp.py train" in line or "train --epochs" in line:
+            assert n > i_else, f"train command outside else: {line!r}"
+    assert "use-instructor-model" not in "\n".join(lines[i_else:])
+
+
+def test_leakage_step_trains_by_photo(tmp_path):
+    step = _cell_containing(tmp_path, "day2_stretch_leakage.ipynb", "--by-photo")
+    assert "train --epochs {EPOCHS} --by-photo" in step
+
+
+def test_result_cells_use_the_paths_train_writes(tmp_path):
+    chart = "/content/work/results/confusion.png"
+    report = "/content/work/results/train_report.json"
+    leaky = "/content/work/results/by_photo/train_report.json"
+    train_cell = _cell_containing(tmp_path, "day2_train.ipynb", "confusion.png")
+    leak_cell = _cell_containing(tmp_path, "day2_stretch_leakage.ipynb", "by_photo/train_report.json")
+    for src, paths in [(train_cell, [chart, report]), (leak_cell, [report, leaky])]:
+        for p in paths:
+            assert p in src, p
+        assert "os.path.exists(" in src
+    assert "os.path.exists(chart)" in train_cell and "os.path.exists(report_path)" in train_cell
+    assert "os.path.exists(path)" in leak_cell
+
+
+def _runnable_source(src):
+    """Drop !shell and %magic lines (a bare `pass` keeps blocks valid) so ast can parse the cell."""
+    out = []
+    for line in src.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("!") or stripped.startswith("%"):
+            out.append(line[: len(line) - len(stripped)] + "pass")
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
+DELIBERATE_ERROR = "# 🔴"
+
+
+def test_every_code_cell_parses(tmp_path):
+    import ast
+    deliberate = 0
+    for path in bn.main(tmp_path):
+        for n, cell in enumerate(json.loads(path.read_text())["cells"]):
+            if cell["cell_type"] != "code":
+                continue
+            src = "".join(cell["source"])
+            if DELIBERATE_ERROR in src:
+                deliberate += 1  # fails on purpose when run, but must still parse
+            try:
+                ast.parse(_runnable_source(src))
+            except SyntaxError as e:
+                raise AssertionError(f"{path.name} cell {n} does not parse: {e}")
+    assert deliberate == 1
+
+
+def test_python101_part2_has_no_eval_and_uses_absolute_path(tmp_path):
+    bn.main(tmp_path)
+    nb = json.loads((tmp_path / "day2_python101_part2.ipynb").read_text())
+    text = "\n".join("".join(c["source"]) for c in nb["cells"])
+    assert "eval(" not in text
+    assert "/content/camp/SCRIPTS" in text
+    assert "insert(0, 'SCRIPTS')" not in text
 
 
 def _all_cells(tmp_path):
@@ -144,3 +245,11 @@ def test_load_work_first_cell_uploads_outside_the_repo():
 def test_api_lesson_has_a_timeout(tmp_path):
     src = _cell_containing(tmp_path, "day1_python101_and_api.ipynb", "requests.get(")
     assert "timeout=" in src
+
+
+def test_load_cell_lets_students_replace_and_explains_empty_upload():
+    cell = bn.run_me_first(load_work=True)
+    assert "REPLACE = False  # ✏️ change me" in cell
+    assert "No zip chosen" in cell
+    load_line = next(l for l in cell.splitlines() if "camp.py load" in l)
+    assert "REPLACE" in load_line or "{flag}" in load_line

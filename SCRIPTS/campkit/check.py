@@ -26,7 +26,7 @@ class CheckReport:
         return not self.problems
 
 
-def _stable_rank(figure_id: str) -> int:
+def stable_rank(figure_id: str) -> int:
     return int(hashlib.sha1(figure_id.encode("utf-8")).hexdigest(), 16)
 
 
@@ -34,7 +34,7 @@ def assign_split(figures_by_class: dict, test_share: float = 0.2) -> dict:
     """Same input -> same split. Each class with 2+ figures gets at least one test figure."""
     split = {}
     for figs in figures_by_class.values():
-        ordered = sorted(set(figs), key=_stable_rank)
+        ordered = sorted(set(figs), key=stable_rank)
         n_test = max(1, round(len(ordered) * test_share)) if len(ordered) >= 2 else 0
         for i, fid in enumerate(ordered):
             split[fid] = "test" if i < n_test else "train"

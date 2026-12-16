@@ -93,6 +93,80 @@ All values come from the **Day 5 price book**: medians from the class's `prices.
 
 ---
 
+## 3b. Two recognition models (owner decision 2026-12-11)
+
+| Model | Question it answers | Output | Used by |
+|---|---|---|---|
+| **A — class sorter** | "Which bin?" | one of the 5 classes + confidence | Day 2–4 sorting, Track 1 |
+| **B — sw identifier** | "Exactly which minifigure is this?" | top-3 BrickLink sw codes with scores and a trait-by-trait explanation | Track 2 (gems), Track 4 (pricing), Day 5 lot identification |
+
+Model A is the classifier built in Plan 2. Model B works like the owner's BAYC pricing toolkit: every item is described by **traits**, and traits drive both identification and pricing comps.
+
+### Traits (generated, not hand-labelled)
+
+`LOOKUP/sw_traits.csv` gives every minifigure in `all_sw_minifigs.csv` a trait vector, built automatically from Rebrickable's free parts data (inventory parts, part names, part categories, colours). Exact parts are kept for fine matching; the model learns **coarse traits** it can actually see:
+
+| Trait | Values (approx.) | Comes from |
+|---|---|---|
+| `headwear_type` | helmet, hair, hood, cap/hat, none | Minifig Headwear part name |
+| `headwear_colour` | ~12 colour families | headwear colour |
+| `head_colour` | yellow, light nougat, other | head colour |
+| `torso_colour` | ~12 colour families | upper-body colour |
+| `arms_colour` | ~12 colour families | upper-body part name ("White Arms") or colour |
+| `legs_colour` | ~12 colour families | lower-body colour |
+| `neckwear` | cape/armour/scarf, none | Minifig Neckwear present |
+| `class` | the 5 camp classes | class rules of Section 2 (droids = brick-built or droid names) |
+
+Colour families group Rebrickable's colours (e.g. white; black; light grey; dark grey; tan/nougat; brown; red/dark red; blue/dark blue; green/olive; yellow/gold; orange; trans/chrome/other).
+
+### How Model B identifies a figure
+
+> **Status (2026-12-16): planned, not proven.** In instructor-side testing, reading these traits from real photos with trait heads (step 1 below) did not work well enough to use: it did not beat simply guessing the most common value by the required margin. Model B's method is therefore being redesigned before it is built. The likely first cut is image similarity to reference photos (step 3), with catalogue facts used to group look-alikes and explain the candidates. Steps 1, 2 and 4 below describe the original plan, not a tested method.
+
+1. **Trait model:** the same frozen MobileNetV2 base as Model A, with one small softmax head per trait. Its training labels come from `sw_traits.csv` for every photo whose sw code is known (starter set, open-licensed photos with a `fig_num`, eBay reference photos once allowed).
+2. **Trait shortlist:** every figure in the database is scored by how likely its trait vector is under the predicted trait probabilities (sum of log-probabilities); the top ~30 form the shortlist. This also works for figures with no photo at all.
+3. **Photo match:** shortlisted figures that have reference photos are re-ranked by image similarity (cosine similarity of the frozen base's features — the Track 2 "nearest neighbour" method).
+4. **Answer:** top-3 sw codes, each with its score and which traits agreed or disagreed ("white helmet ✓, black head ✓, white legs ✓ → sw0275 white prototype Boba Fett").
+
+### Evaluation and honesty rules
+
+- Model B is scored by **top-1 and top-3 accuracy** on held-out photos of known sw codes.
+- Reference photos and test photos of the same sw code must come from **different sources** (different listing/seller, or starter vs. eBay) so a test photo is never matched against a copy of itself.
+- Model A's figure split rules are unchanged.
+
+### Data and gating
+
+- Trait table and coarse maps: public (`LOOKUP/`), built by an instructor script in CI from Rebrickable downloads.
+- Reference photos: owner's starter photos and open-licensed photos (public); eBay reference photos stay in the instructor-side private data store and are used for training and reference only after the owner confirms eBay's API terms allow it. Students receive Model B as an instructor-trained model plus a reference index of image features, never the eBay photos.
+- Students run Model B through one command (`camp identify <photo>`) on Day 3 onward; Track 2 and Track 4 use its sw codes and traits for gem spotting and pricing.
+
+---
+
+## 3c. Films and graph analysis (owner decision 2026-12-11; planned after Model B)
+
+### Figure-to-film pairs
+
+- `LOOKUP/films.csv`: a fixed list of films, series and other sources (`film_id, title, type, era, year`).
+- `LOOKUP/sw_films.csv`: **many-to-many** pairs (`sw_id, fig_num, film_id, is_primary, source, confidence, notes`) — one row per figure–film pair, because many figures appear in several films.
+- Filled first by hand for the identified starter figures (`source = manual`, reviewed by the owner), then for every figure from the BrickLink catalogue's film/series categories (one download by the owner) or Brickset subthemes.
+- `era` lets a figure be placed when only the trilogy is known (e.g. a combined "Episode 4/5/6" category).
+
+### Graph and cluster analysis (the karate-club idea)
+
+Zachary's karate club is the classic network whose communities match its two real factions. The camp repeats that with minifigures, using what Colab already ships: `networkx==3.7` (includes the karate-club graph), `python-louvain==0.16` (Louvain community detection), `scikit-learn==1.6.1`.
+
+| Graph | Nodes and edges | Expected communities | Used for |
+|---|---|---|---|
+| **Co-appearance** | figures; an edge when two figures come in the same set, weighted by shared sets | films and scenes (Hoth, Endor, Mandalorian, Clone Wars) | checked against `sw_films.csv`, as the karate split is checked against the real factions; communities become themed bundles for Track 1 |
+| **Trait similarity** | figures; edges to the most similar trait vectors (`sw_traits.csv`) | visual families (troopers, Jedi, droids, aliens) | cross-checks the 5 classes; better Model B shortlists |
+| **Set–figure (bipartite)** | sets and figures | rarity and centrality (a figure in 1 set vs. 40) | rarity as a gem signal (Track 2) and a price feature (Track 4), like trait rarity in the BAYC toolkit |
+
+Lesson flow (Day 3 or 4): Louvain on the built-in karate club → the same code on the co-appearance graph → score communities against the film table (share of figures in their community's main film) → turn rarity/centrality into gem and price features.
+
+Order of work: film table → trait table → graphs (the film pairs are the answer key that says whether clustering worked).
+
+---
+
 ## 4. System pipeline
 
 ```
@@ -132,7 +206,7 @@ No Google Drive mounting, no Secrets panel, no menu settings. The team's work tr
 | `camp setup` | Colab cell 1 | — | camp data + lookup in place, environment version check | nothing |
 | `camp add-photos` | Colab | photos uploaded from phones / ESP32-cam (one zip or multi-select) | photos filed into class folders, rows added to `figures.csv` | setup |
 | `camp check` | Colab | class folders + `figures.csv` | counts per class, problems found, by-figure train/test split | setup |
-| `camp train` | Colab (GPU) | split | model file, accuracy, confusion matrix | check |
+| `camp train` | Colab (GPU) | split | model file, accuracy, confusion matrix. Student defaults: 10 epochs, early-stopping patience 3, learning rate 1e-3, balanced class weights, validation figures taken from the training figures of classes with 3+ figures | check |
 | `camp threshold` | Colab | model + test split | coverage vs. accuracy for thresholds 0.5–0.95; chosen threshold saved | train |
 | `camp export` | Colab | model + threshold | `model_for_station.zip` (handed to the instructor) | threshold |
 | `camp live` | sorter station | camera (ESP32-cam, webcam, or image folder) | live class + confidence on screen | station has the team's model |

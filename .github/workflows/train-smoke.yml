@@ -1,0 +1,57 @@
+name: train-smoke
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+jobs:
+  instructor-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Train the instructor model (starter + web photos), scored on the frozen test set
+        run: |
+          set -o pipefail
+          python SCRIPTS/camp.py --work /tmp/w setup --team instructor
+          python SCRIPTS/camp.py --work /tmp/w add-web-photos
+          python SCRIPTS/camp.py --work /tmp/w check
+          start=$SECONDS
+          python SCRIPTS/camp.py --work /tmp/w train --epochs 40 --patience 5 --test-set DATA/test_set.csv 2>&1 | tee /tmp/train.log
+          echo $((SECONDS - start)) > /tmp/train_seconds
+      - name: Must beat chance (20%) on balanced accuracy, test all 20 photos, and finish within 10 minutes
+        run: |
+          python -c "
+          import json
+          r = json.load(open('/tmp/w/results/train_report.json'))
+          print('balanced_accuracy', r['balanced_accuracy'])
+          for c, v in r['per_class'].items():
+              print(f'  {c} accuracy', v)
+          print('n_train', r['n_train'], 'n_val', r['n_val'], 'n_test', r['n_test'], 'n_dropped', r['n_dropped'])
+          print('epochs_run', r['epochs_run'], 'patience', r['patience'], 'class_weights', r['class_weights'])
+          print('last epoch', open('/tmp/w/results/history.csv').read().splitlines()[-1])
+          assert r['test_set'] is True
+          assert r['balanced_accuracy'] > 0.2
+          assert r['n_test'] == 20, r['n_test']
+          "
+          echo "seconds: $(cat /tmp/train_seconds)"
+          test "$(cat /tmp/train_seconds)" -lt 600
+      - run: cp /tmp/w/results/model.keras /tmp/instructor_model.keras
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instructor_model
+          path: |
+            /tmp/instructor_model.keras
+            /tmp/w/results/train_report.json
+            /tmp/w/results/confusion.png
+            /tmp/w/results/test_predictions.csv
+            /tmp/w/results/history.csv
+            /tmp/train.log

@@ -122,3 +122,38 @@ def test_figure_ids_are_upper_cased_so_f001_and_F001_are_one_figure(tmp_path):
     add_photos(ws, [a], "f001", "droids", "red")
     add_photos(ws, [b], "F001", "droids", "red")
     assert {r["figure_id"] for r in read_figures(ws.figures_csv)} == {"F001"}
+
+
+@pytest.mark.parametrize("starter_id", ["S001", "s015", "S999"])
+def test_starter_ids_are_reserved(tmp_path, starter_id):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    with pytest.raises(ValueError, match="starter"):
+        add_photos(ws, [a], starter_id, "droids", "red")
+    assert not ws.root.exists()
+
+
+def test_starter_source_may_use_starter_ids(tmp_path):
+    ws = Workspace(tmp_path / "work")
+    a = make_image(tmp_path / "in" / "a.jpg")
+    res = add_photos(ws, [a], "S015", "droids", "red", source="starter")
+    assert res.added == ["photos/droids/red_S015_001.jpg"]
+
+
+def test_rows_are_recorded_even_if_a_later_save_fails(tmp_path, monkeypatch):
+    ws = Workspace(tmp_path / "work")
+    srcs = [make_image(tmp_path / "in" / f"{i}.jpg") for i in range(2)]
+    import PIL.Image
+    real_save = PIL.Image.Image.save
+    calls = {"n": 0}
+
+    def flaky_save(self, *a, **k):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("disk full")
+        return real_save(self, *a, **k)
+
+    monkeypatch.setattr(PIL.Image.Image, "save", flaky_save)
+    res = add_photos(ws, srcs, "F001", "droids", "red")
+    assert len(res.added) == 1 and res.skipped == ["1.jpg"]
+    assert [r["photo"] for r in read_figures(ws.figures_csv)] == res.added

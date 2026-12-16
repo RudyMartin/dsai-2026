@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -109,3 +110,141 @@ def test_add_photos_with_only_unreadable_files_is_friendly(tmp_path):
     r = camp(work, "add-photos", "--figure", "F1", "--class", "droids", str(broken))
     assert r.returncode == 1
     assert "Traceback" not in r.stdout and "Traceback" not in r.stderr
+
+
+def test_train_tiny_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Test accuracy" in r.stdout and "Traceback" not in r.stderr
+    # setup adds starter figures, so this team has enough figures for a validation set
+    assert "validation photos from your training figures to pick the best epoch" in r.stdout
+    assert "Not enough training figures" not in r.stdout and "Leakage-trap" not in r.stdout
+    assert (work / "results" / "model.keras").is_file()
+
+
+def test_train_without_enough_figures_says_it_trained_all_epochs(tmp_path):
+    work = tmp_path / "work"                       # no setup, so no starter figures: 2 per class
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert ("Not enough training figures per class for a validation set, so it trained all 1 epochs"
+            in r.stdout)
+    assert "validation photos" not in r.stdout and "Stopped early" not in r.stdout
+
+
+def test_train_by_photo_says_there_is_no_validation_set(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1", "--by-photo")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Leakage-trap mode: no validation set; trained all 1 epochs" in r.stdout
+    assert "validation photos" not in r.stdout and "Not enough training figures" not in r.stdout
+
+
+def test_train_with_problems_is_friendly(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    (work / "figures.csv").write_text("photo,figure_id,class,source,team,sw_id,notes\n")
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 1 and "camp check" in r.stdout and "Traceback" not in r.stderr
+    # the starter photos are still on disk but no longer listed, so they are the first problems
+    assert "(e.g. not in figures.csv: photos/" in r.stdout
+    assert "; not in figures.csv: photos/" in r.stdout
+
+
+def test_threshold_table_and_set_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    assert camp(work, "train", "--tiny", "--epochs", "1").returncode == 0
+    r = camp(work, "threshold")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "best score" in r.stdout
+    r = camp(work, "threshold", "--set", "0.8")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((work / "results" / "config.json").read_text())["threshold"] == 0.8
+
+
+def test_export_before_training_says_train_first(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    r = camp(work, "export")
+    assert r.returncode == 1 and "train first" in r.stdout
+    assert "Traceback" not in r.stdout and "Traceback" not in r.stderr
+
+
+def test_export_after_training_makes_the_zip(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    assert camp(work, "train", "--tiny", "--epochs", "1").returncode == 0
+    r = camp(work, "export")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "give this file to your instructor" in r.stdout
+    assert (work / "results" / "model_for_station.zip").is_file()
+
+
+def test_add_web_photos_from_the_cli_prints_counts_and_check_passes(tmp_path):
+    work = tmp_path / "work"
+    assert camp(work, "setup", "--team", "instructor").returncode == 0
+    r = camp(work, "add-web-photos")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "added:" in r.stdout and "skipped_starter_fig_num:" in r.stdout
+    assert "Traceback" not in r.stderr
+    r = camp(work, "check")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_build_test_set_then_train_with_it_tiny_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    out = tmp_path / "testset" / "test_set.csv"
+    r = camp(work, "build-test-set", "--out", str(out))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.is_file()
+    # the repo test set lists web photos: without them the test set would shrink, so train stops
+    r = camp(work, "train", "--tiny", "--epochs", "1", "--test-set", str(out))
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "test photo missing from your work folder: DATA/web/" in r.stdout
+    assert "(run camp add-web-photos?)" in r.stdout and "Traceback" not in r.stderr
+    assert not (work / "results" / "train_report.json").exists()
+    # with the web photos added, every listed test photo is there and all 20 are tested
+    assert camp(work, "add-web-photos").returncode == 0
+    r = camp(work, "train", "--tiny", "--epochs", "1", "--test-set", str(out), "--patience", "5")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Balanced accuracy" in r.stdout and "Traceback" not in r.stderr
+    rep = json.loads((work / "results" / "train_report.json").read_text())
+    assert rep["test_set"] is True and "balanced_accuracy" in rep
+    assert rep["n_test"] == 20 and rep["patience"] == 5
+
+
+def test_train_patience_defaults_to_3_from_the_cli(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    add_all(work, tmp_path)
+    r = camp(work, "train", "--tiny", "--epochs", "1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((work / "results" / "train_report.json").read_text())["patience"] == 3
+
+
+def test_threshold_before_training_says_train_first(tmp_path):
+    work = tmp_path / "work"
+    camp(work, "setup", "--team", "red")
+    r = camp(work, "threshold")
+    assert r.returncode == 1 and "train first" in r.stdout and "Traceback" not in r.stderr
+
+
+def test_epochs_and_patience_must_be_whole_numbers_of_at_least_1(tmp_path):
+    work = tmp_path / "work"
+    for flag, value in (("--epochs", "0"), ("--epochs", "-3"), ("--epochs", "ten"), ("--epochs", "2.5"),
+                        ("--patience", "0"), ("--patience", "-1"), ("--patience", "x")):
+        r = camp(work, "train", "--tiny", flag, value)
+        assert r.returncode == 2, (flag, value, r.stdout + r.stderr)
+        assert f"{flag} must be a whole number of at least 1" in r.stderr, (flag, value, r.stderr)
+        assert "Traceback" not in r.stderr
+    assert not (work / "results" / "train_report.json").exists()

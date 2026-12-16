@@ -1,0 +1,26 @@
+film_id,title,type,era,year
+ep1,The Phantom Menace (Episode I),film,Prequel era,1999
+ep2,Attack of the Clones (Episode II),film,Prequel era,2002
+ep3,Revenge of the Sith (Episode III),film,Prequel era,2005
+tcw,The Clone Wars,series,Prequel era,2008
+badbatch,The Bad Batch,series,Imperial era,2021
+solo,Solo,film,Imperial era,2018
+kenobi,Obi-Wan Kenobi,series,Imperial era,2022
+rebels,Rebels,series,Imperial era,2014
+andor,Andor,series,Imperial era,2022
+rogue,Rogue One,film,Imperial era,2016
+ep4,A New Hope (Episode IV),film,Original trilogy,1977
+ep5,The Empire Strikes Back (Episode V),film,Original trilogy,1980
+ep6,Return of the Jedi (Episode VI),film,Original trilogy,1983
+mando,The Mandalorian,series,New Republic era,2019
+bobf,The Book of Boba Fett,series,New Republic era,2021
+ahsoka,Ahsoka,series,New Republic era,2023
+skeleton,Skeleton Crew,series,New Republic era,2024
+resistance,Resistance,series,Sequel era,2018
+ep7,The Force Awakens (Episode VII),film,Sequel era,2015
+ep8,The Last Jedi (Episode VIII),film,Sequel era,2017
+ep9,The Rise of Skywalker (Episode IX),film,Sequel era,2019
+acolyte,The Acolyte,series,High Republic era,2024
+legends,Legends / games / books (e.g. The Force Unleashed; The Old Republic),other,Mixed,
+lego,LEGO original stories (e.g. The Freemaker Adventures),other,Mixed,
+promo,Promotional or exclusive figure (no single film),other,Mixed,

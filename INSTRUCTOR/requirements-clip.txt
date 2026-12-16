@@ -1,0 +1,6 @@
+# Instructor-only CLIP reference run (INSTRUCTOR/clip_reference.py). Not installed for students;
+# the camp's own pins are in requirements.txt. torch comes from the CPU wheel index (see the workflow).
+torch==2.7.1
+transformers==4.53.0
+Pillow==13.0.0
+numpy==2.4.6
